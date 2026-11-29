@@ -48,4 +48,512 @@
       cursor: pointer; transition: 0.2s;
     }
     button:hover { background: var(--primary-dark); }
-    button.secondary { background: #2563eb
+    button.secondary { background: #2563eb; }
+    button.warning { background: var(--accent); color: #111827; }
+    .role-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px;
+    }
+    .role-btn {
+      padding: 8px 4px; font-size: 0.78rem; background: #e5e7eb; color: #374151;
+      border-radius: 8px; text-align: center; cursor: pointer; font-weight: bold; border: none;
+    }
+    .role-btn.active { background: var(--primary); color: white; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 99px;
+      font-size: 0.75rem; font-weight: bold;
+    }
+    .badge-searching { background: #fef3c7; color: #92400e; }
+    .badge-accepted { background: #dbeafe; color: #1e40af; }
+    .badge-completed { background: #dcfce7; color: #166534; }
+    .req-item {
+      border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    }
+    .req-img {
+      width: 100%; max-height: 180px; object-fit: cover; border-radius: 8px; margin: 8px 0;
+    }
+    #map { height: 280px; width: 100%; border-radius: 10px; margin-top: 10px; z-index: 1; }
+    .hidden { display: none; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .stat-box { background: #f0fdf4; padding: 10px; border-radius: 8px; border: 1px solid #bbf7d0; }
+    .stat-num { font-size: 1.3rem; font-weight: bold; color: var(--primary-dark); }
+    .user-bar {
+      background: #ecfdf5; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;
+    }
+    .status-note {
+      font-size: 0.78rem; color: #4b5563; margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>♻️ TrashOS Padaviya</h1>
+  <div class="header-actions">
+    <button class="sync-btn" onclick="fetchFromGoogleSheet()" title="Sync Sheet">🔄 Sync</button>
+    <select id="langSelect" class="lang-select" onchange="changeLang()">
+      <option value="si">සිංහල</option>
+      <option value="ta">தமிழ்</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- LOGIN / OTP SECTION -->
+  <div id="authSection" class="card">
+    <h2 data-i18n="regTitle">පද්ධතියට ලියාපදිංචි වන්න / ඇතුළු වන්න</h2>
+    <label data-i18n="nameLabel">ඔබේ නම (Name)</label>
+    <input type="text" id="regName" placeholder="උදා: සසිඳු මදුසංක" />
+
+    <label data-i18n="phoneLabel">දුරකථන අංකය (Phone Number)</label>
+    <input type="tel" id="regPhone" placeholder="07X XXXXXXX" />
+
+    <label data-i18n="roleLabel">ඔබේ භූමිකාව (Role)</label>
+    <select id="regRole">
+      <option value="Customer">Customer (පාරිභෝගික)</option>
+      <option value="Collector">Collector (කුණු එකතු කරන්නා)</option>
+      <option value="Driver">Driver (රියදුරු)</option>
+      <option value="PHI_Admin">PHI Admin (PHI නිලධාරී)</option>
+    </select>
+
+    <button id="sendOtpBtn" onclick="sendOTP()" data-i18n="sendOtp">OTP කේතය ලබාගන්න</button>
+
+    <div id="otpBox" class="hidden">
+      <label data-i18n="enterOtp">දුරකථනයට ලැබුණු OTP කේතය (Demo: 1234)</label>
+      <input type="number" id="otpInput" placeholder="1234" />
+      <button class="secondary" onclick="verifyOTP()" data-i18n="verifyBtn">තහවුරු කර ඇතුළු වන්න</button>
+    </div>
+    <div id="sheetStatusNote" class="status-note"></div>
+  </div>
+
+  <!-- MAIN APP DASHBOARD -->
+  <div id="appSection" class="hidden">
+    <div class="user-bar">
+      <span id="welcomeText"></span>
+      <button style="width:auto; padding:5px 10px; margin:0; background:#dc2626;" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="role-tabs">
+      <button class="role-btn" id="tab-Customer" onclick="switchView('Customer')">Customer</button>
+      <button class="role-btn" id="tab-Collector" onclick="switchView('Collector')">Collector</button>
+      <button class="role-btn" id="tab-Driver" onclick="switchView('Driver')">Driver</button>
+      <button class="role-btn" id="tab-PHI_Admin" onclick="switchView('PHI_Admin')">PHI Map</button>
+    </div>
+
+    <!-- 1. CUSTOMER VIEW -->
+    <div id="view-Customer" class="card hidden">
+      <h2 data-i18n="newReqTitle">නව කුණු එකතු කිරීමේ ඉල්ලීමක් යවන්න</h2>
+
+      <label data-i18n="wasteTypeLabel">කුණු වර්ගය (Waste Type)</label>
+      <select id="wasteType">
+        <option value="Plastic / Polythene">Plastic / Polythene (ප්ලාස්ටික්)</option>
+        <option value="Organic / Food">Organic / Food (දිරාපත් වන කුණු)</option>
+        <option value="E-Waste / Metal">E-Waste / Metal (ඉලෙක්ට්‍රොනික / යකඩ)</option>
+        <option value="Glass / Paper">Glass / Paper (වීදුරු / කඩදාසි)</option>
+      </select>
+
+      <label data-i18n="photoLabel">කැමරාවෙන් ෆොටෝ එකක් ගන්න (Photo)</label>
+      <input type="file" id="wastePhoto" accept="image/*" capture="environment" onchange="previewImage(event)" />
+      <img id="photoPreview" class="req-img hidden" />
+
+      <label data-i18n="locLabel">ස්ථානය (GPS Location)</label>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="gpsLocation" placeholder="Padaviya Town" />
+        <button type="button" class="secondary" style="width:45%;" onclick="getGPS()">📍 GPS ගන්න</button>
+      </div>
+
+      <button onclick="submitRequest()" data-i18n="submitReqBtn">ඉල්ලීම යවන්න (Request Pickup)</button>
+    </div>
+
+    <!-- 2. COLLECTOR & DRIVER VIEW -->
+    <div id="view-Jobs" class="card hidden">
+      <h2 data-i18n="jobsTitle">ලැබී ඇති කුණු එකතු කිරීමේ ඇණවුම් (Live Jobs)</h2>
+      <div id="jobsList"></div>
+    </div>
+
+    <!-- 3. PHI ADMIN MAP & DASHBOARD VIEW -->
+    <div id="view-PHI_Admin" class="card hidden">
+      <h2 data-i18n="phiTitle">PHI පාලක පුවරුව - පදවිය සජීවී සිතියම</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="statTotal">0</div>
+          <div style="font-size:0.75rem;">මුළු ඉල්ලීම්</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statPending">0</div>
+          <div style="font-size:0.75rem;">සොයමින් (Searching)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statDone">0</div>
+          <div style="font-size:0.75rem;">අවසන් (Completed)</div>
+        </div>
+      </div>
+      <div id="map"></div>
+      <h3 style="margin-top:14px; font-size:1rem;">සියලුම වාර්තා (All Requests)</h3>
+      <div id="phiList"></div>
+    </div>
+
+    <!-- Recent Requests -->
+    <div id="myRequestsCard" class="card">
+      <h2 data-i18n="myReqTitle">මගේ ඉල්ලීම් (Recent Requests)</h2>
+      <div id="myRequestsList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // === ඔබේ Google Apps Script Web App URL එක මෙතන දාන්න ===
+  const GOOGLE_SHEET_WEBAPP_URL = "";
+
+  const PADAVIYA_COORDS = [8.8167, 80.7667];
+
+  const translations = {
+    si: {
+      regTitle: "පද්ධතියට ලියාපදිංචි වන්න / ඇතුළු වන්න",
+      nameLabel: "ඔබේ නම (Name)",
+      phoneLabel: "දුරකථන අංකය (Phone Number)",
+      roleLabel: "ඔබේ භූමිකාව (Role)",
+      sendOtp: "OTP කේතය ලබාගන්න",
+      enterOtp: "දුරකථනයට ලැබුණු OTP කේතය (Demo: 1234)",
+      verifyBtn: "තහවුරු කර ඇතුළු වන්න",
+      newReqTitle: "නව කුණු එකතු කිරීමේ ඉල්ලීමක් යවන්න",
+      wasteTypeLabel: "කුණු වර්ගය (Waste Type)",
+      photoLabel: "කැමරාවෙන් ෆොටෝ එකක් ගන්න (Photo)",
+      locLabel: "ස්ථානය (GPS Location)",
+      submitReqBtn: "ඉල්ලීම යවන්න (Request Pickup)",
+      jobsTitle: "ලැබී ඇති කුණු එකතු කිරීමේ ඇණවුම් (Live Jobs)",
+      phiTitle: "PHI පාලක පුවරුව - පදවිය සජීවී සිතියම",
+      myReqTitle: "මගේ ඉල්ලීම් (Recent Requests)"
+    },
+    ta: {
+      regTitle: "பதிவு செய்யவும் / உள்நுழையவும்",
+      nameLabel: "உங்கள் பெயர் (Name)",
+      phoneLabel: "தொலைபேசி எண் (Phone Number)",
+      roleLabel: "உங்கள் பங்கு (Role)",
+      sendOtp: "OTP குறியீட்டைப் பெறுக",
+      enterOtp: "OTP குறியீட்டை உள்ளிடவும் (Demo: 1234)",
+      verifyBtn: "உறுதிப்படுத்தி உள்நுழையவும்",
+      newReqTitle: "புதிய கழிவு சேகரிப்பு கோரிக்கை",
+      wasteTypeLabel: "கழிவு வகை (Waste Type)",
+      photoLabel: "புகைப்படம் எடுக்கவும் (Photo)",
+      locLabel: "இடம் (GPS Location)",
+      submitReqBtn: "கோரிக்கையை அனுப்பவும்",
+      jobsTitle: "கிடைக்கக்கூடிய சேகரிப்பு பணிகள் (Live Jobs)",
+      phiTitle: "PHI நிர்வாக வரைபடம் - பதவியா",
+      myReqTitle: "எனது கோரிக்கைகள் (Recent Requests)"
+    },
+    en: {
+      regTitle: "Register / Login to TrashOS",
+      nameLabel: "Your Name",
+      phoneLabel: "Phone Number",
+      roleLabel: "Select Your Role",
+      sendOtp: "Get OTP Code",
+      enterOtp: "Enter OTP sent to phone (Demo: 1234)",
+      verifyBtn: "Verify & Login",
+      newReqTitle: "Request Waste Pickup",
+      wasteTypeLabel: "Waste Type",
+      photoLabel: "Take Camera Photo",
+      locLabel: "Location (GPS)",
+      submitReqBtn: "Submit Pickup Request",
+      jobsTitle: "Available Pickup Jobs (PickMe Match)",
+      phiTitle: "PHI Admin Dashboard - Padaviya Map",
+      myReqTitle: "Recent Requests"
+    }
+  };
+
+  let requests = JSON.parse(localStorage.getItem('trashos_requests')) || [
+    {
+      id: 1,
+      CustomerName: "Kasun Perera",
+      CustomerPhone: "0712345678",
+      WasteType: "Plastic / Polythene",
+      Photo: "",
+      Location: "Padaviya Town",
+      lat: 8.8175,
+      lng: 80.7680,
+      Status: "Searching",
+      AssignedCollector: ""
+    },
+    {
+      id: 2,
+      CustomerName: "Saman Kumara",
+      CustomerPhone: "0701122334",
+      WasteType: "Organic / Food",
+      Photo: "",
+      Location: "Padaviya Main Rd",
+      lat: 8.8120,
+      lng: 80.7620,
+      Status: "Accepted",
+      AssignedCollector: "Nimal Silva"
+    }
+  ];
+
+  let currentUser = JSON.parse(localStorage.getItem('trashos_user')) || null;
+  let currentPhotoBase64 = "";
+  let currentLat = 8.8167;
+  let currentLng = 80.7667;
+  let mapInstance = null;
+
+  function updateConnectionStatus() {
+    const el = document.getElementById('sheetStatusNote');
+    if (!el) return;
+    if (GOOGLE_SHEET_WEBAPP_URL) {
+      el.innerText = "✅ Google Sheet Live Sync සම්බන්ධ කර ඇත.";
+    } else {
+      el.innerText = "⚠️ Google Sheet Web App URL තවම යොදා නැත (දැනට Phone එකේ Save වේ).";
+    }
+  }
+
+  function changeLang() {
+    const lang = document.getElementById('langSelect').value;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (translations[lang][key]) el.innerText = translations[lang][key];
+    });
+  }
+
+  function sendOTP() {
+    const name = document.getElementById('regName').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    if (!name || !phone) { alert("කරුණාකර නම සහ දුරකථන අංකය ඇතුළත් කරන්න."); return; }
+    document.getElementById('otpBox').classList.remove('hidden');
+    alert("OTP කේතය යවන ලදී! (පරීක්ෂා කිරීම සඳහා 1234 ඇතුළත් කරන්න)");
+  }
+
+  function verifyOTP() {
+    const otp = document.getElementById('otpInput').value.trim();
+    if (otp !== "1234") { alert("වැරදි OTP කේතයකි. 1234 භාවිතා කරන්න."); return; }
+    currentUser = {
+      Name: document.getElementById('regName').value.trim(),
+      Phone: document.getElementById('regPhone').value.trim(),
+      Role: document.getElementById('regRole').value,
+      Language: document.getElementById('langSelect').value,
+      Status: "Active"
+    };
+    localStorage.setItem('trashos_user', JSON.stringify(currentUser));
+    syncToGoogleSheet({ action: "addUser", ...currentUser });
+    initApp();
+  }
+
+  function logout() {
+    localStorage.removeItem('trashos_user');
+    currentUser = null;
+    document.getElementById('authSection').classList.remove('hidden');
+    document.getElementById('appSection').classList.add('hidden');
+  }
+
+  function initApp() {
+    if (!currentUser) return;
+    document.getElementById('authSection').classList.add('hidden');
+    document.getElementById('appSection').classList.remove('hidden');
+    document.getElementById('welcomeText').innerHTML = `👤 <b>${currentUser.Name}</b> (${currentUser.Role})`;
+    switchView(currentUser.Role);
+    fetchFromGoogleSheet();
+  }
+
+  function switchView(role) {
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+    const activeTab = document.getElementById('tab-' + role);
+    if (activeTab) activeTab.classList.add('active');
+
+    document.getElementById('view-Customer').classList.add('hidden');
+    document.getElementById('view-Jobs').classList.add('hidden');
+    document.getElementById('view-PHI_Admin').classList.add('hidden');
+    document.getElementById('myRequestsCard').classList.add('hidden');
+
+    if (role === 'Customer') {
+      document.getElementById('view-Customer').classList.remove('hidden');
+      document.getElementById('myRequestsCard').classList.remove('hidden');
+    } else if (role === 'Collector' || role === 'Driver') {
+      document.getElementById('view-Jobs').classList.remove('hidden');
+    } else if (role === 'PHI_Admin') {
+      document.getElementById('view-PHI_Admin').classList.remove('hidden');
+      setTimeout(renderMap, 250);
+    }
+    renderLists();
+  }
+
+  function previewImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      currentPhotoBase64 = e.target.result;
+      const img = document.getElementById('photoPreview');
+      img.src = currentPhotoBase64;
+      img.classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function getGPS() {
+    if (!navigator.geolocation) {
+      alert("ඔබගේ දුරකථනය GPS සඳහා සහාය නොදක්වයි.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        currentLat = pos.coords.latitude;
+        currentLng = pos.coords.longitude;
+        document.getElementById('gpsLocation').value = `${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`;
+      },
+      () => {
+        currentLat = 8.8167 + (Math.random() - 0.5) * 0.01;
+        currentLng = 80.7667 + (Math.random() - 0.5) * 0.01;
+        document.getElementById('gpsLocation').value = `Padaviya (${currentLat.toFixed(4)}, ${currentLng.toFixed(4)})`;
+      }
+    );
+  }
+
+  function submitRequest() {
+    const wasteType = document.getElementById('wasteType').value;
+    const loc = document.getElementById('gpsLocation').value.trim() || "Padaviya Area";
+
+    const newReq = {
+      id: Date.now(),
+      CustomerName: currentUser.Name,
+      CustomerPhone: currentUser.Phone,
+      WasteType: wasteType,
+      Photo: currentPhotoBase64,
+      Location: loc,
+      lat: currentLat,
+      lng: currentLng,
+      Status: "Searching",
+      AssignedCollector: ""
+    };
+
+    requests.unshift(newReq);
+    saveRequests();
+    syncToGoogleSheet({ action: "addRequest", ...newReq });
+
+    document.getElementById('photoPreview').classList.add('hidden');
+    document.getElementById('wastePhoto').value = "";
+    currentPhotoBase64 = "";
+    alert("✅ ඔබේ කුණු එකතු කිරීමේ ඉල්ලීම සාර්ථකව යවන ලදී!");
+    renderLists();
+  }
+
+  function acceptJob(id) {
+    const req = requests.find(r => r.id === id);
+    if (req) {
+      req.Status = "Accepted";
+      req.AssignedCollector = `${currentUser.Name} (${currentUser.Role})`;
+      saveRequests();
+      syncToGoogleSheet({ action: "updateRequest", ...req });
+      renderLists();
+    }
+  }
+
+  function completeJob(id) {
+    const req = requests.find(r => r.id === id);
+    if (req) {
+      req.Status = "Completed";
+      saveRequests();
+      syncToGoogleSheet({ action: "updateRequest", ...req });
+      renderLists();
+    }
+  }
+
+  function saveRequests() {
+    localStorage.setItem('trashos_requests', JSON.stringify(requests));
+  }
+
+  function renderLists() {
+    const myHtml = requests.map(r => buildRequestCard(r, false)).join('');
+    document.getElementById('myRequestsList').innerHTML = myHtml || "<p>තවම ඉල්ලීම් නොමැත.</p>";
+
+    const jobsHtml = requests.map(r => buildRequestCard(r, true)).join('');
+    document.getElementById('jobsList').innerHTML = jobsHtml || "<p>ඇණවුම් නොමැත.</p>";
+
+    document.getElementById('statTotal').innerText = requests.length;
+    document.getElementById('statPending').innerText = requests.filter(r => r.Status === 'Searching').length;
+    document.getElementById('statDone').innerText = requests.filter(r => r.Status === 'Completed').length;
+    document.getElementById('phiList').innerHTML = myHtml;
+
+    if (!document.getElementById('view-PHI_Admin').classList.contains('hidden')) {
+      renderMap();
+    }
+  }
+
+  function buildRequestCard(r, isWorker) {
+    const badgeClass = r.Status === 'Searching' ? 'badge-searching' : (r.Status === 'Accepted' ? 'badge-accepted' : 'badge-completed');
+    let actionBtn = '';
+    if (isWorker) {
+      if (r.Status === 'Searching') {
+        actionBtn = `<button class="warning" onclick="acceptJob(${r.id})">🚛 භාරගන්න (Accept Pickup)</button>`;
+      } else if (r.Status === 'Accepted') {
+        actionBtn = `<button class="secondary" onclick="completeJob(${r.id})">✅ එකතු කර අවසන් (Mark Completed)</button>`;
+      }
+    }
+    const showImg = r.Photo && r.Photo.startsWith("data:image");
+    return `
+      <div class="req-item">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>${r.WasteType}</strong>
+          <span class="badge ${badgeClass}">${r.Status}</span>
+        </div>
+        <div style="font-size:0.85rem; margin-top:6px;">
+          👤 ${r.CustomerName} | 📞 <a href="tel:${r.CustomerPhone}">${r.CustomerPhone}</a><br/>
+          📍 ${r.Location}<br/>
+          ${r.AssignedCollector ? `👷 <b>Collector:</b> ${r.AssignedCollector}` : ''}
+        </div>
+        ${showImg ? `<img src="${r.Photo}" class="req-img" />` : ''}
+        ${actionBtn}
+      </div>
+    `;
+  }
+
+  function renderMap() {
+    if (!mapInstance) {
+      mapInstance = L.map('map').setView(PADAVIYA_COORDS, 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(mapInstance);
+    } else {
+      mapInstance.invalidateSize();
+    }
+
+    mapInstance.eachLayer(layer => {
+      if (layer instanceof L.Marker) mapInstance.removeLayer(layer);
+    });
+
+    requests.forEach(r => {
+      if (r.lat && r.lng) {
+        L.marker([r.lat, r.lng]).addTo(mapInstance)
+          .bindPopup(`<b>${r.WasteType}</b><br/>${r.CustomerName}<br/>Status: ${r.Status}`);
+      }
+    });
+  }
+
+  function syncToGoogleSheet(payload) {
+    if (!GOOGLE_SHEET_WEBAPP_URL) return;
+    fetch(GOOGLE_SHEET_WEBAPP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).catch(err => console.error("Sheet sync error:", err));
+  }
+
+  function fetchFromGoogleSheet() {
+    if (!GOOGLE_SHEET_WEBAPP_URL) return;
+    fetch(GOOGLE_SHEET_WEBAPP_URL)
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.status === "ok" && Array.isArray(data.requests) && data.requests.length > 0) {
+          requests = data.requests;
+          saveRequests();
+          renderLists();
+        }
+      })
+      .catch(err => console.error("Sheet load error:", err));
+  }
+
+  updateConnectionStatus();
+  if (currentUser) initApp();
+</script>
+</body>
+</html>
