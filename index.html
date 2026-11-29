@@ -1,121 +1,51 @@
-function getOrCreateSheet(ss, name, headers) {
-  let sheet = ss.getSheetByName(name);
-  if (!sheet) {
-    sheet = ss.insertSheet(name);
-    sheet.appendRow(headers);
-  } else if (sheet.getLastRow() === 0) {
-    sheet.appendRow(headers);
-  }
-  return sheet;
-}
-
-function doGet(e) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const reqSheet = getOrCreateSheet(ss, "Requests", [
-      "CustomerName", "CustomerPhone", "WasteType", "Photo", "Location", "Status", "AssignedCollector"
-    ]);
-    const userSheet = getOrCreateSheet(ss, "Users", [
-      "Name", "Phone", "Role", "Language", "Status"
-    ]);
-
-    const reqValues = reqSheet.getDataRange().getValues();
-    const requests = [];
-    for (let i = 1; i < reqValues.length; i++) {
-      const row = reqValues[i];
-      if (!row[0] && !row[1] && !row[2]) continue;
-      requests.push({
-        id: 1000 + i,
-        sheetRow: i + 1,
-        CustomerName: String(row[0] || ""),
-        CustomerPhone: String(row[1] || ""),
-        WasteType: String(row[2] || ""),
-        Photo: String(row[3] || ""),
-        Location: String(row[4] || "Padaviya"),
-        lat: 8.8167 + ((i % 7) - 3) * 0.0025,
-        lng: 80.7667 + (((i * 3) % 7) - 3) * 0.0025,
-        Status: String(row[5] || "Searching"),
-        AssignedCollector: String(row[6] || "")
-      });
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrashOS - Padaviya Smart Waste Management</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --primary: #15803d;
+      --primary-dark: #166534;
+      --accent: #f59e0b;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
     }
-
-    const userValues = userSheet.getDataRange().getValues();
-    const users = [];
-    for (let i = 1; i < userValues.length; i++) {
-      const row = userValues[i];
-      if (!row[0] && !row[1]) continue;
-      users.push({
-        Name: String(row[0] || ""),
-        Phone: String(row[1] || ""),
-        Role: String(row[2] || "Customer"),
-        Language: String(row[3] || "si"),
-        Status: String(row[4] || "Active")
-      });
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+    header {
+      background: var(--primary); color: white; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
     }
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: "ok", requests: requests.reverse(), users: users }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: "error", message: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doPost(e) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const data = JSON.parse(e.postData.contents);
-
-    const userSheet = getOrCreateSheet(ss, "Users", [
-      "Name", "Phone", "Role", "Language", "Status"
-    ]);
-    const reqSheet = getOrCreateSheet(ss, "Requests", [
-      "CustomerName", "CustomerPhone", "WasteType", "Photo", "Location", "Status", "AssignedCollector"
-    ]);
-
-    if (data.action === "addUser") {
-      userSheet.appendRow([
-        data.Name || "",
-        data.Phone || "",
-        data.Role || "Customer",
-        data.Language || "si",
-        data.Status || "Active"
-      ]);
-    } else if (data.action === "addRequest") {
-      const photoText = (data.Photo && data.Photo.length > 45000)
-        ? "Photo Captured (Large)"
-        : (data.Photo || "");
-      reqSheet.appendRow([
-        data.CustomerName || "",
-        data.CustomerPhone || "",
-        data.WasteType || "",
-        photoText,
-        data.Location || "",
-        data.Status || "Searching",
-        data.AssignedCollector || ""
-      ]);
-    } else if (data.action === "updateRequest") {
-      const rows = reqSheet.getDataRange().getValues();
-      for (let i = 1; i < rows.length; i++) {
-        const sameName = String(rows[i][0]).trim() === String(data.CustomerName || "").trim();
-        const samePhone = String(rows[i][1]).trim() === String(data.CustomerPhone || "").trim();
-        const sameWaste = String(rows[i][2]).trim() === String(data.WasteType || "").trim();
-        if (sameName && samePhone && sameWaste) {
-          reqSheet.getRange(i + 1, 6).setValue(data.Status || "");
-          reqSheet.getRange(i + 1, 7).setValue(data.AssignedCollector || "");
-          break;
-        }
-      }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .sync-btn {
+      background: rgba(255,255,255,0.2); color: white; border: none;
+      padding: 6px 8px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; width: auto; margin: 0;
     }
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: "ok" }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: "error", message: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
+    .lang-select {
+      background: white; color: var(--primary-dark); border: none;
+      padding: 6px 8px; border-radius: 6px; font-weight: bold; font-size: 0.85rem;
+    }
+    .container { max-width: 600px; margin: 16px auto; padding: 0 14px; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px;
+      margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    h2 { margin-top: 0; font-size: 1.1rem; color: var(--primary-dark); }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.9rem; }
+    input, select, button {
+      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #d1d5db;
+      font-size: 0.95rem; margin-bottom: 8px;
+    }
+    button {
+      background: var(--primary); color: white; border: none; font-weight: bold;
+      cursor: pointer; transition: 0.2s;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #2563eb
