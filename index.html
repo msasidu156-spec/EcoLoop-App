@@ -1,25 +1,66 @@
-function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const reqSheet = ss.getSheetByName("Requests") || ss.getSheets()[1];
-  const rows = reqSheet.getDataRange().getValues();
-  const requests = [];
-
-  for (let i = 1; i < rows.length; i++) {
-    if (!rows[i][0] && !rows[i][1]) continue;
-    requests.push({
-      id: i + 1,
-      CustomerName: rows[i][0] || "",
-      CustomerPhone: rows[i][1] || "",
-      WasteType: rows[i][2] || "",
-      Photo: rows[i][3] || "",
-      Location: rows[i][4] || "",
-      Status: rows[i][5] || "Searching",
-      AssignedCollector: rows[i][6] || ""
-    });
+function getOrCreateSheet(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+  } else if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
   }
+  return sheet;
+}
 
-  return ContentService.createTextOutput(JSON.stringify({ status: "ok", requests: requests.reverse() }))
-    .setMimeType(ContentService.MimeType.JSON);
+function doGet(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const reqSheet = getOrCreateSheet(ss, "Requests", [
+      "CustomerName", "CustomerPhone", "WasteType", "Photo", "Location", "Status", "AssignedCollector"
+    ]);
+    const userSheet = getOrCreateSheet(ss, "Users", [
+      "Name", "Phone", "Role", "Language", "Status"
+    ]);
+
+    const reqValues = reqSheet.getDataRange().getValues();
+    const requests = [];
+    for (let i = 1; i < reqValues.length; i++) {
+      const row = reqValues[i];
+      if (!row[0] && !row[1] && !row[2]) continue;
+      requests.push({
+        id: 1000 + i,
+        sheetRow: i + 1,
+        CustomerName: String(row[0] || ""),
+        CustomerPhone: String(row[1] || ""),
+        WasteType: String(row[2] || ""),
+        Photo: String(row[3] || ""),
+        Location: String(row[4] || "Padaviya"),
+        lat: 8.8167 + ((i % 7) - 3) * 0.0025,
+        lng: 80.7667 + (((i * 3) % 7) - 3) * 0.0025,
+        Status: String(row[5] || "Searching"),
+        AssignedCollector: String(row[6] || "")
+      });
+    }
+
+    const userValues = userSheet.getDataRange().getValues();
+    const users = [];
+    for (let i = 1; i < userValues.length; i++) {
+      const row = userValues[i];
+      if (!row[0] && !row[1]) continue;
+      users.push({
+        Name: String(row[0] || ""),
+        Phone: String(row[1] || ""),
+        Role: String(row[2] || "Customer"),
+        Language: String(row[3] || "si"),
+        Status: String(row[4] || "Active")
+      });
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "ok", requests: requests.reverse(), users: users }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 }
 
 function doPost(e) {
@@ -27,43 +68,54 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const data = JSON.parse(e.postData.contents);
 
+    const userSheet = getOrCreateSheet(ss, "Users", [
+      "Name", "Phone", "Role", "Language", "Status"
+    ]);
+    const reqSheet = getOrCreateSheet(ss, "Requests", [
+      "CustomerName", "CustomerPhone", "WasteType", "Photo", "Location", "Status", "AssignedCollector"
+    ]);
+
     if (data.action === "addUser") {
-      const sheet = ss.getSheetByName("Users") || ss.getSheets()[0];
-      sheet.appendRow([
-        data.Email || "",
+      userSheet.appendRow([
         data.Name || "",
         data.Phone || "",
-        data.Role || "",
-        data.Language || "Sinhala",
+        data.Role || "Customer",
+        data.Language || "si",
         data.Status || "Active"
       ]);
     } else if (data.action === "addRequest") {
-      const sheet = ss.getSheetByName("Requests") || ss.getSheets()[1];
-      sheet.appendRow([
+      const photoText = (data.Photo && data.Photo.length > 45000)
+        ? "Photo Captured (Large)"
+        : (data.Photo || "");
+      reqSheet.appendRow([
         data.CustomerName || "",
         data.CustomerPhone || "",
         data.WasteType || "",
-        data.Photo || "",
+        photoText,
         data.Location || "",
         data.Status || "Searching",
         data.AssignedCollector || ""
       ]);
     } else if (data.action === "updateRequest") {
-      const sheet = ss.getSheetByName("Requests") || ss.getSheets()[1];
-      const rows = sheet.getDataRange().getValues();
+      const rows = reqSheet.getDataRange().getValues();
       for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][0]) === String(data.CustomerName) && String(rows[i][1]) === String(data.CustomerPhone)) {
-          sheet.getRange(i + 1, 6).setValue(data.Status || "");
-          sheet.getRange(i + 1, 7).setValue(data.AssignedCollector || "");
+        const sameName = String(rows[i][0]).trim() === String(data.CustomerName || "").trim();
+        const samePhone = String(rows[i][1]).trim() === String(data.CustomerPhone || "").trim();
+        const sameWaste = String(rows[i][2]).trim() === String(data.WasteType || "").trim();
+        if (sameName && samePhone && sameWaste) {
+          reqSheet.getRange(i + 1, 6).setValue(data.Status || "");
+          reqSheet.getRange(i + 1, 7).setValue(data.AssignedCollector || "");
           break;
         }
       }
     }
 
-    return ContentService.createTextOutput(JSON.stringify({ status: "ok" }))
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "ok" }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.message }))
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.message }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 }
