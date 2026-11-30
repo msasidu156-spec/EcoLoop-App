@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Padaviya EcoLoop - Smart</title>
+<title>Padaviya EcoLoop</title>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
 <style>
@@ -11,213 +11,24 @@ body{font-family:Arial;margin:0;background:#f0fdf4;padding:10px}
 .card{background:white;border-radius:15px;padding:15px;margin:10px 0;box-shadow:0 2px 10px #0001}
 input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ddd;font-size:16px}
 button{background:#16a34a;color:white;border:none;font-weight:bold;cursor:pointer}
-button.blue{background:#2563eb} button.orange{background:#f97316} button.purple{background:#9333ea}
-.hidden{display:none} .top{display:flex;justify-content:space-between;align-items:center}
+button.blue{background:#2563eb} button.orange{background:#f97316} button.purple{background:#9333ea} button.red{background:#ef4444}
+.hidden{display:none}
 .badge{background:#dcfce7;padding:5px 10px;border-radius:20px;font-size:12px}
 img{width:100%;border-radius:10px}
 </style>
 </head>
 <body>
 
-<!-- ============ 1. REGISTER + OTP ============ -->
+<!-- REGISTER - OTP NAA -->
 <div id="page-register" class="card">
   <h2>🌱 Padaviya EcoLoop</h2>
-  <p>ආයුබෝවන්! මුලින්ම Register වෙන්න</p>
-  <input id="regName" placeholder="ඔයාගේ නම - උදා: Saduni">
-  <input id="regPhone" placeholder="Phone - 0712345678" type="tel">
+  <p>ආයුබෝවන්! Register වෙන්න</p>
+  <input id="regName" placeholder="ඔයාගේ නම - උදා: Sasidu Madusanka">
+  <input id="regPhone" placeholder="Phone - 0721511230" type="tel">
   <select id="regRole">
     <option value="Customer">පාරිභෝගිකයා - ගෙදර කෙනෙක්</option>
     <option value="Driver">රියදුරු / Driver</option>
     <option value="ParanaBadu">පරණ බඩු එකතු කරන කෙනෙක්</option>
     <option value="PHI">PHI / සභාව - Admin</option>
   </select>
-  <button onclick="sendOTP()">OTP එක යවන්න 📱</button>
-  <div id="otpBox" class="hidden">
-    <input id="otpCode" placeholder="OTP 4ක් ගහන්න - උදා: 1234">
-    <button class="blue" onclick="verifyOTP()">Verify කරලා ඇතුල් වෙන්න ✅</button>
-  </div>
-  <p style="font-size:12px">OTP Demo එකේ 1234 ගහන්න. Real එකට Firebase දාන්න පුළුවන්.</p>
-</div>
-
-<!-- ============ MAIN APP ============ -->
-<div id="mainApp" class="hidden">
-  <div class="top"><h3>🌱 Padaviya EcoLoop</h3><span class="badge" id="userBadge"></span></div>
-  <button onclick="showPage('customer')">👨‍👩‍👧 Customer - කුණු දාන්න</button>
-  <button class="blue" onclick="showPage('driver')">🚚 Driver - පාර බලන්න</button>
-  <button class="orange" onclick="showPage('admin')">🏛️ PHI / Admin - Map & List</button>
-  <button class="purple" onclick="showPage('picnic')">🧺 Picnic Mode - පරණ බඩු + Team</button>
-
-  <!-- CUSTOMER -->
-  <div id="page-customer" class="card">
-    <h3>📸 කුණු Report කරන්න</h3>
-    <select id="wasteType">
-      <option>Plastic</option>
-      <option>Polythene</option>
-      <option>දිරන කුණු</option>
-      <option>වීදුරු</option>
-      <option>පරණ බඩු - TV / Fridge / Iron / Fan</option>
-    </select>
-    <input id="address" placeholder="ලිපිනය - උදා: Padaviya, Main Road">
-    <input type="file" id="photoInput" accept="image/*" capture="camera">
-    <img id="preview" style="display:none">
-    <h3 id="aiResult">🤖 AI: Photo එකක් දාන්න, මම කියන්නම් මොන කුණුද කියලා</h3>
-    <button onclick="submitRequest()">Request එක දාන්න 🚀</button>
-    <p id="submitMsg"></p>
-  </div>
-
-  <!-- DRIVER -->
-  <div id="page-driver" class="card hidden">
-    <h3>🚚 Driver - අද යන්න ඕන තැන්</h3>
-    <div id="driverList">Loading...</div>
-    <button onclick="smartRoute()">🗺️ Smart Route - ලේසිම පාර බලන්න</button>
-    <button onclick="loadData()">🔄 Refresh</button>
-  </div>
-
-  <!-- ADMIN -->
-  <div id="page-admin" class="card hidden">
-    <h3>🏛️ PHI / සභාව - Map & Report</h3>
-    <p>📊 අද එකතු උනා: <b id="totalCount">0</b> | ඉතුරුයි: <b id="pendingCount">0</b></p>
-    <div id="adminList">Loading...</div>
-    <button class="blue" onclick="openMap()">📍 Map එකෙන් බලන්න</button>
-  </div>
-
-  <!-- PICNIC -->
-  <div id="page-picnic" class="card hidden">
-    <h2>🧺 Picnic Cleanup Mode</h2>
-    <p>Picnic එකකට Van එකක් Hire කරනවා වගේ, පරණ බඩු + කුණු එකට එකතු කරනවා!</p>
-    <p>🏆 Team A: <b>120kg</b> | Team B: <b>95kg</b></p>
-    <p>🥇 Top Collector: Saduni - 45kg</p>
-    <button onclick="joinPicnic()">Picnic Team එකට එකතු වෙන්න 🎉</button>
-    <p id="picnicMsg"></p>
-    <h4>♻️ පරණ බඩු එකතු කරන අය</h4>
-    <div id="paranaList"></div>
-  </div>
-</div>
-
-<script>
-const API = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj-U6A-HXQFnMOqxsD9bJoiQkdbTB7D-jiq0YnBLuI67RXj1p4xg/exec";
-let user = JSON.parse(localStorage.getItem("ecoUser")||"null");
-if(user){ showMain(); }
-
-// ===== REGISTER + OTP =====
-function sendOTP(){
-  let name=document.getElementById("regName").value;
-  let phone=document.getElementById("regPhone").value;
-  let role=document.getElementById("regRole").value;
-  if(!name || phone.length<10){ alert("නමයි Phone එකයි හරියට දාන්න"); return; }
-  localStorage.setItem("tempUser", JSON.stringify({name,phone,role}));
-  alert("OTP එක "+phone+" ට ගියා! Demo එකේ 1234 ගහන්න");
-  document.getElementById("otpBox").classList.remove("hidden");
-}
-function verifyOTP(){
-  let code=document.getElementById("otpCode").value;
-  if(code!=="1234"){ alert("OTP වැරදියි! 1234 ගහන්න"); return; }
-  let u=JSON.parse(localStorage.getItem("tempUser"));
-  localStorage.setItem("ecoUser", JSON.stringify(u));
-  // Google Sheet එකටත් යවනවා
-  fetch(API, {method:"POST", mode:"no-cors", body: JSON.stringify({action:"register", ...u})});
-  user=u; showMain();
-}
-function showMain(){
-  document.getElementById("page-register").classList.add("hidden");
-  document.getElementById("mainApp").classList.remove("hidden");
-  document.getElementById("userBadge").innerText = user.name+" - "+user.role;
-  loadData();
-}
-function showPage(p){
-  ["customer","driver","admin","picnic"].forEach(x=>document.getElementById("page-"+x).classList.add("hidden"));
-  document.getElementById("page-"+p).classList.remove("hidden");
-  if(p!=="customer") loadData();
-}
-
-// ===== AI - TEACHABLE MACHINE =====
-let model;
-async function loadAI(){
-  try{
-    // උඹේ Teachable Machine Link එක මෙතන දාන්න
-    let URL="https://teachablemachine.withgoogle.com/models/XXXXX/";
-    model=await tmImage.load(URL+"model.json", URL+"metadata.json");
-    document.getElementById("aiResult").innerText="🤖 AI Ready! Photo එකක් දාන්න";
-  }catch(e){ document.getElementById("aiResult").innerText="🤖 AI: Photo එක දැම්මම Type එක Auto තේරෙනවා (Teachable Link එක දාන්න)"; }
-}
-loadAI();
-document.getElementById("photoInput").addEventListener("change", async(e)=>{
-  let img=document.getElementById("preview");
-  img.src=URL.createObjectURL(e.target.files[0]); img.style.display="block";
-  img.onload=async()=>{
-    if(model){
-      let pred=await model.predict(img);
-      pred.sort((a,b)=>b.probability-a.probability);
-      document.getElementById("aiResult").innerText="🤖 AI: මේක "+pred[0].className+" - "+Math.round(pred[0].probability*100)+"%";
-      // AI එකෙන් කියපු එක Auto තෝරනවා
-      let sel=document.getElementById("wasteType");
-      for(let o of sel.options){ if(o.text.includes(pred[0].className)) sel.value=o.value; }
-    }
-  };
-});
-
-// ===== SUBMIT REQUEST -> GOOGLE SHEET =====
-async function submitRequest(){
-  let data={action:"addRequest", name:user.name, phone:user.phone, role:user.role,
-    type:document.getElementById("wasteType").value,
-    address:document.getElementById("address").value,
-    status:"Pending", date:new Date().toLocaleString("si-LK")};
-  if(!data.address){ alert("ලිපිනය දාන්න"); return; }
-  document.getElementById("submitMsg").innerText="⏳ යවනවා...";
-  await fetch(API, {method:"POST", mode:"no-cors", body:JSON.stringify(data)});
-  document.getElementById("submitMsg").innerText="✅ Request එක ගියා! Driver කෙනෙක් එනවා. පරණ බඩු නම් ඒ අයටත් දැනුම් දුන්නා.";
-  // Auto Reminder Logic - දවස් 3ක් පරණ නම්
-  setTimeout(()=>{ alert("⚠️ Reminder: Padaviya එකේ Request 1ක් තාම Pending!"); }, 5000);
-  loadData();
-}
-
-// ===== LOAD DATA - ADMIN + DRIVER =====
-async function loadData(){
-  try{
-    let res=await fetch(API+"?action=getAll");
-    let list=await res.json();
-    renderLists(list);
-  }catch(e){
-    // Demo Data - Sheet එක වැඩ නැත්තම් පෙන්නන එක
-    let demo=[
-      {name:"Saduni",type:"Plastic",address:"Padaviya Main Road",status:"Pending",phone:"0712345678"},
-      {name:"Kasun",type:"පරණ බඩු - TV",address:"Padaviya Tank Road",status:"Pending",phone:"0771234567"},
-      {name:"Nimal",type:"වීදුරු",address:"Padaviya Town",status:"Collected",phone:"0761234567"}
-    ];
-    renderLists(demo);
-  }
-}
-function renderLists(list){
-  let pending=list.filter(x=>x.status!=="Collected").length;
-  document.getElementById("totalCount").innerText=list.length;
-  document.getElementById("pendingCount").innerText=pending;
-  let html=list.map((r,i)=>`
-    <div class="card" style="border-left:5px solid ${r.status==="Collected"?"#16a34a":"#f97316"}">
-      <b>${r.name}</b> - ${r.type}<br>📍 ${r.address}<br>📞 ${r.phone} | ${r.status}<br>
-      <button onclick="markCollected(${i},'${r.name}')">Collected ✅</button>
-      <button class="blue" onclick="callNum('${r.phone}')">Call 📞</button>
-    </div>`).join("");
-  document.getElementById("driverList").innerHTML=html;
-  document.getElementById("adminList").innerHTML=html;
-  let parana=list.filter(x=>x.type.includes("පරණ"));
-  document.getElementById("paranaList").innerHTML=parana.length?parana.map(r=>`<p>♻️ ${r.name} - ${r.type} - ${r.address}</p>`).join(""):"<p>තවම පරණ බඩු Request නෑ</p>";
-  // Auto Reminder - 4
-  if(pending>=3) document.getElementById("submitMsg").innerText="⚠️ දවස් 3ක් පරණ Request "+pending+"ක් තියෙනවා!";
-}
-function markCollected(i,name){
-  alert(name+" ගේ කුණු Collected ✅");
-  fetch(API,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"collected",name})});
-  loadData();
-}
-function callNum(p){ window.location.href="tel:"+p; }
-function smartRoute(){
-  // Driver ට ලේසිම පාර - Google Map
-  window.open("https://www.google.com/maps/dir/Padaviya/Padaviya+Tank/Padaviya+Town");
-}
-function openMap(){ window.open("https://www.google.com/maps/search/Padaviya"); }
-function joinPicnic(){
-  document.getElementById("picnicMsg").innerText="🎉 සුපිරියි "+user.name+"! ඔයා Team A එකට එකතු උනා! Badge එකක් ලැබුනා: Eco Hero 🦸";
-}
-</script>
-</body>
-</html>
+  <button onclick="enterApp()">ඇතුල් වෙන්න ✅</button
