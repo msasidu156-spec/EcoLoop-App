@@ -3,26 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrashOS Padaviya — Smart Waste Management</title>
+  <title>TrashOS Smart — AI Scan, Pickup & Tractor GPS</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --bg: #f1f5f2;
+      --bg: #eef5f0;
       --card: #ffffff;
       --primary: #15803d;
-      --primary-dark: #166534;
+      --primary-dark: #14532d;
       --primary-light: #dcfce7;
-      --blue: #2563eb;
-      --blue-dark: #1d4ed8;
+      --blue: #0284c7;
+      --amber: #d97706;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --warn-bg: #fef9c3;
-      --warn-text: #854d0e;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 56px; }
 
     header {
       background: linear-gradient(135deg, var(--primary-dark), var(--primary));
@@ -35,688 +33,194 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.14);
     }
 
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; font-style: italic; }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .brand { font-weight: 800; font-size: 1.08rem; letter-spacing: 0.2px; }
+    .h-right { display: flex; align-items: center; gap: 8px; }
 
-    .sync-btn {
-      background: rgba(255,255,255,0.16);
+    .pill-btn {
+      background: rgba(255,255,255,0.18);
       color: #fff;
       border: 1px solid rgba(255,255,255,0.35);
-      border-radius: 10px;
+      border-radius: 9px;
       padding: 6px 10px;
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      line-height: 1.15;
     }
 
-    #langSelect {
+    select.lang-sel {
       background: #fff;
       color: var(--text);
       border: none;
       border-radius: 8px;
-      padding: 7px 10px;
+      padding: 6px 9px;
       font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
+      font-size: 0.82rem;
     }
 
-    .container { max-width: 920px; margin: 16px auto; padding: 0 14px; }
+    .container { max-width: 960px; margin: 14px auto; padding: 0 12px; }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .nav-tab {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
 
     .card {
       background: var(--card);
       border-radius: 16px;
-      padding: 16px;
+      padding: 15px;
       margin-bottom: 14px;
       border: 1px solid var(--border);
       box-shadow: 0 2px 10px rgba(15,23,42,0.05);
     }
 
-    .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 0.84rem; font-weight: 700; color: var(--text); }
-    .field label span.sub { font-weight: 500; color: var(--muted); font-size: 0.78rem; }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 0.94rem;
-      color: var(--text);
-      background: #fff;
-    }
-
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.08s ease;
-    }
-    button:active { transform: scale(0.98); }
-
-    .btn-green { background: var(--primary); color: #fff; width: 100%; }
-    .btn-green:hover { background: var(--primary-dark); }
-    .btn-blue { background: var(--blue); color: #fff; width: 100%; }
-    .btn-blue:hover { background: var(--blue-dark); }
-    .btn-sm { padding: 7px 11px; font-size: 0.8rem; width: auto; }
-
-    .info-banner {
-      margin-top: 10px;
-      background: var(--primary-light);
-      color: var(--primary-dark);
-      padding: 9px 12px;
-      border-radius: 10px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-align: center;
-    }
-
-    .user-bar {
+    .card-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
-      background: var(--primary-light);
-      color: var(--primary-dark);
-      padding: 10px 14px;
-      border-radius: 12px;
-      margin-bottom: 14px;
-      font-weight: 700;
-      font-size: 0.88rem;
     }
 
-    .role-tabs { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
-    .role-tab {
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .field { margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.92rem;
       background: #fff;
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.84rem;
-      white-space: nowrap;
     }
-    .role-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .section-title { font-size: 1.02rem; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .muted { color: var(--muted); font-size: 0.83rem; }
+    button.action-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
 
-    .req-card {
+    .btn-green { background: var(--primary); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    .preview-img {
+      width: 100%;
+      max-height: 210px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .ai-box {
+      margin-top: 12px;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .value-tag {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin: 6px 0;
+    }
+
+    .report-box {
+      background: #fff;
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      white-space: pre-line;
+    }
+
+    .item-card {
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px;
       margin-bottom: 10px;
       background: #fafcfb;
     }
-    .req-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+
     .badge {
-      font-size: 0.74rem;
-      font-weight: 700;
+      font-size: 0.72rem;
+      font-weight: 800;
       padding: 3px 9px;
       border-radius: 999px;
       background: var(--primary-light);
       color: var(--primary-dark);
     }
-    .badge.searching { background: var(--warn-bg); color: var(--warn-text); }
-    .badge.done { background: #dbeafe; color: #1e40af; }
+    .badge.wait { background: #fef3c7; color: #92400e; }
+    .badge.assigned { background: #e0f2fe; color: #075985; }
 
-    .photo-thumb { max-width: 100%; max-height: 190px; border-radius: 10px; margin-top: 8px; object-fit: cover; border: 1px solid var(--border); }
-    #map { height: 270px; width: 100%; border-radius: 12px; border: 1px solid var(--border); z-index: 1; }
+    #smartMap, #tractorMap {
+      height: 270px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .hidden { display: none !important; }
 
     .toast {
       position: fixed;
-      bottom: 18px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
       background: #0f172a;
       color: #fff;
       padding: 10px 16px;
       border-radius: 10px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       z-index: 9999;
       display: none;
     }
-
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">♻️ TrashOS Padaviya</div>
-    <div class="header-actions">
-      <button type="button" class="sync-btn" id="syncBtn">
-        <span>🔄</span>
-        <span id="syncLabel">Sync</span>
-      </button>
-      <select id="langSelect" aria-label="Language">
-        <option value="Sinhala">සිංහල</option>
-        <option value="English">English</option>
-        <option value="Tamil">தமிழ்</option>
-      </select>
-    </div>
-  </header>
-
-  <div class="container">
-    <!-- Auth / OTP Login Card -->
-    <div class="card" id="authCard">
-      <div class="field">
-        <input type="text" id="fullName" placeholder="Sasidu Madusanka" />
-      </div>
-
-      <div class="field">
-        <label><span id="lblPhone">දුරකථන අංකය</span> <span class="sub">(Phone Number)</span></label>
-        <input type="tel" id="phoneInput" placeholder="0721511230" />
-      </div>
-
-      <div class="field">
-        <label><span id="lblRole">ඔබේ භූමිකාව</span> <span class="sub">(Role)</span></label>
-        <select id="roleSelect">
-          <option value="Customer">Customer (පාරිභෝගික)</option>
-          <option value="Driver">Driver (රියදුරු)</option>
-          <option value="Collector">Collector (එකතු කරන්නා)</option>
-          <option value="PHI">PHI (මහජන සෞඛ්‍ය පරීක්ෂක)</option>
-        </select>
-      </div>
-
-      <button type="button" class="btn-green" id="getOtpBtn" style="margin-bottom:14px;">
-        <span id="btnGetOtp">OTP කේතය ලබාගන්න</span>
-      </button>
-
-      <div class="field">
-        <label><span id="lblOtp">දුරකථනයට ලැබුණු OTP කේතය</span> <span class="sub" id="otpDemoHint">(Demo: 1234)</span></label>
-        <input type="text" id="otpInput" placeholder="1234" maxlength="6" />
-      </div>
-
-      <button type="button" class="btn-blue" id="verifyLoginBtn">
-        <span id="btnVerifyLogin">තහවුරු කර ඇතුළු වන්න</span>
-      </button>
-
-      <div class="info-banner" id="sheetConnectedBanner">
-        ✅ Google Sheet Live Sync සක්‍රීයයි (TrashOS Database)
-      </div>
-    </div>
-
-    <!-- Logged-in User Banner -->
-    <div class="user-bar hidden" id="userBar">
-      <span id="userBarText"></span>
-      <button type="button" class="btn-sm btn-green" id="logoutBtn">Logout</button>
-    </div>
-
-    <!-- Role Switcher -->
-    <div class="role-tabs" id="roleTabs">
-      <button type="button" class="role-tab active" data-role="Customer">🏠 Customer</button>
-      <button type="button" class="role-tab" data-role="Driver">🚛 Driver</button>
-      <button type="button" class="role-tab" data-role="Collector">♻️ Collector</button>
-      <button type="button" class="role-tab" data-role="PHI">🩺 PHI</button>
-    </div>
-
-    <!-- Customer Pickup Request Form -->
-    <div class="card" id="pickupCard">
-      <div class="section-title">
-        <span id="pickupTitle">කසළ එකතු කිරීමේ ඉල්ලීම</span>
-      </div>
-
-      <div class="field">
-        <label><span id="lblWaste">කසළ වර්ගය</span> <span class="sub">(Waste Type)</span></label>
-        <select id="wasteType">
-          <option value="Plastic & Polythene">Plastic & Polythene (ප්ලාස්ටික් / පොලිතින්)</option>
-          <option value="Organic / Food Waste">Organic / Food Waste (දිරන කසළ)</option>
-          <option value="Paper & Cardboard">Paper & Cardboard (කඩදාසි)</option>
-          <option value="Metal & Scrap">Metal & Scrap (යකඩ / පරණ බඩු)</option>
-          <option value="Glass & E-Waste">Glass & E-Waste (වීදුරු / ඉලෙක්ට්‍රොනික්)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label><span id="lblLoc">ස්ථානය / GPS</span> <span class="sub">(Location)</span></label>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="locationInput" placeholder="Padaviya" style="flex:1;" />
-          <button type="button" class="btn-green btn-sm" id="gpsBtn">📍 GPS</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label><span id="lblPhoto">ඡායාරූපය</span> <span class="sub">(Camera / Photo)</span></label>
-        <input type="file" id="photoInput" accept="image/*" capture="environment" />
-        <img id="photoPreview" class="photo-thumb hidden" alt="Preview" />
-      </div>
-
-      <button type="button" class="btn-green" id="submitPickupBtn">
-        <span id="btnSubmitPickup">ඉල්ලීම යවන්න (Submit Request)</span>
-      </button>
-    </div>
-
-    <!-- Live Map -->
-    <div class="card">
-      <div class="section-title">
-        <span>🗺️ Padaviya Live Pickup Map</span>
-        <span class="muted" id="syncStateText">Connecting...</span>
-      </div>
-      <div id="map"></div>
-    </div>
-
-    <!-- Requests Feed -->
-    <div class="card">
-      <div class="section-title">
-        <span id="reqListTitle">කසළ ඉල්ලීම් (Requests)</span>
-        <span class="muted" id="reqCount">0</span>
-      </div>
-      <div id="requestsContainer"><p class="muted">Loading...</p></div>
-    </div>
-
-    <!-- Users List -->
-    <div class="card">
-      <div class="section-title">
-        <span>👥 Registered Users</span>
-        <span class="muted" id="userCount">0</span>
-      </div>
-      <div id="usersContainer"><p class="muted">Loading...</p></div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj-U6A-HXQFnMOqxsD9bJoiQkdbTB7D-jiq0YnBLuI67RXj1p4xg/exec";
-
-    const TEXT = {
-      Sinhala: {
-        phone: "දුරකථන අංකය",
-        role: "ඔබේ භූමිකාව",
-        getOtp: "OTP කේතය ලබාගන්න",
-        otp: "දුරකථනයට ලැබුණු OTP කේතය",
-        verifyLogin: "තහවුරු කර ඇතුළු වන්න",
-        pickupTitle: "කසළ එකතු කිරීමේ ඉල්ලීම",
-        waste: "කසළ වර්ගය",
-        loc: "ස්ථානය / GPS",
-        photo: "ඡායාරූපය",
-        submitPickup: "ඉල්ලීම යවන්න (Submit Request)",
-        reqListTitle: "කසළ ඉල්ලීම් (Requests)"
-      },
-      English: {
-        phone: "Phone Number",
-        role: "Your Role",
-        getOtp: "Get OTP Code",
-        otp: "OTP Code Received",
-        verifyLogin: "Verify & Continue",
-        pickupTitle: "Create Pickup Request",
-        waste: "Waste Type",
-        loc: "Location / GPS",
-        photo: "Photo",
-        submitPickup: "Submit Request",
-        reqListTitle: "Pickup Requests"
-      },
-      Tamil: {
-        phone: "தொலைபேசி எண்",
-        role: "உங்கள் பாத்திரம்",
-        getOtp: "OTP குறியீட்டைப் பெறுக",
-        otp: "பெறப்பட்ட OTP குறியீடு",
-        verifyLogin: "உறுதி செய்து தொடரவும்",
-        pickupTitle: "கழிவு சேகரிப்பு கோரிக்கை",
-        waste: "கழிவு வகை",
-        loc: "இடம் / GPS",
-        photo: "புகைப்படம்",
-        submitPickup: "கோரிக்கையை அனுப்பவும்",
-        reqListTitle: "சேகரிப்பு கோரிக்கைகள்"
-      }
-    };
-
-    const app = {
-      lang: localStorage.getItem("trashos_lang") || "Sinhala",
-      role: localStorage.getItem("trashos_role") || "Customer",
-      user: JSON.parse(localStorage.getItem("trashos_user") || "null"),
-      otpCode: "1234",
-      photoBase64: "",
-      requests: [],
-      users: []
-    };
-
-    let mapInstance, markersGroup;
-
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = "none"; }, 3000);
-    }
-
-    function setSyncUI(statusText) {
-      document.getElementById("syncStateText").textContent = statusText;
-    }
-
-    function applyLang() {
-      const t = TEXT[app.lang] || TEXT.Sinhala;
-      document.getElementById("langSelect").value = app.lang;
-      document.getElementById("lblPhone").textContent = t.phone;
-      document.getElementById("lblRole").textContent = t.role;
-      document.getElementById("btnGetOtp").textContent = t.getOtp;
-      document.getElementById("lblOtp").textContent = t.otp;
-      document.getElementById("btnVerifyLogin").textContent = t.verifyLogin;
-      document.getElementById("pickupTitle").textContent = t.pickupTitle;
-      document.getElementById("lblWaste").textContent = t.waste;
-      document.getElementById("lblLoc").textContent = t.loc;
-      document.getElementById("lblPhoto").textContent = t.photo;
-      document.getElementById("btnSubmitPickup").textContent = t.submitPickup;
-      document.getElementById("reqListTitle").textContent = t.reqListTitle;
-    }
-
-    function renderSession() {
-      const authCard = document.getElementById("authCard");
-      const userBar = document.getElementById("userBar");
-      if (app.user && app.user.Phone) {
-        authCard.classList.add("hidden");
-        userBar.classList.remove("hidden");
-        document.getElementById("userBarText").textContent =
-          `👤 ${app.user.Name} (${app.user.Phone}) • ${app.user.Role}`;
-      } else {
-        authCard.classList.remove("hidden");
-        userBar.classList.add("hidden");
-      }
-
-      document.querySelectorAll(".role-tab").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.role === app.role);
-      });
-      document.getElementById("pickupCard").classList.toggle("hidden", app.role !== "Customer");
-    }
-
-    function ensureMap() {
-      if (mapInstance) return;
-      mapInstance = L.map("map").setView([8.8167, 80.7667], 13);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap"
-      }).addTo(mapInstance);
-      markersGroup = L.layerGroup().addTo(mapInstance);
-    }
-
-    function renderMap() {
-      ensureMap();
-      markersGroup.clearLayers();
-      const pts = [];
-      app.requests.forEach(r => {
-        const lat = Number(r.lat) || 8.8167;
-        const lng = Number(r.lng) || 80.7667;
-        pts.push([lat, lng]);
-        L.marker([lat, lng])
-          .addTo(markersGroup)
-          .bindPopup(`<b>${r.WasteType}</b><br>${r.CustomerName} (${r.CustomerPhone})<br>Status: ${r.Status}`);
-      });
-      if (pts.length) {
-        mapInstance.fitBounds(pts, { padding: [25, 25], maxZoom: 15 });
-      }
-    }
-
-    function renderRequests() {
-      const box = document.getElementById("requestsContainer");
-      document.getElementById("reqCount").textContent = app.requests.length;
-
-      if (!app.requests.length) {
-        box.innerHTML = `<p class="muted">No requests yet.</p>`;
-        renderMap();
-        return;
-      }
-
-      const canUpdate = ["Driver", "Collector", "PHI"].includes(app.role);
-
-      box.innerHTML = app.requests.map((r, i) => {
-        const st = String(r.Status || "Searching").toLowerCase();
-        const badgeClass = (st.includes("collect") || st.includes("complet")) ? "done" : "searching";
-        const imgTag = (r.Photo && (r.Photo.startsWith("data:image") || r.Photo.startsWith("http")))
-          ? `<img src="${r.Photo}" class="photo-thumb" alt="Waste" />`
-          : (r.Photo ? `<div class="muted" style="margin-top:6px;">📷 ${r.Photo}</div>` : "");
-
-        const controls = canUpdate ? `
-          <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-            <select id="st_${i}" style="width:auto;">
-              <option value="Searching" ${r.Status === "Searching" ? "selected" : ""}>Searching</option>
-              <option value="Assigned" ${r.Status === "Assigned" ? "selected" : ""}>Assigned</option>
-              <option value="On The Way" ${r.Status === "On The Way" ? "selected" : ""}>On The Way</option>
-              <option value="Collected" ${r.Status === "Collected" ? "selected" : ""}>Collected</option>
-            </select>
-            <input type="text" id="col_${i}" value="${r.AssignedCollector || ""}" placeholder="Collector / Driver" style="flex:1; min-width:140px;" />
-            <button type="button" class="btn-green btn-sm" onclick="saveStatus(${i})">Update</button>
-          </div>
-        ` : "";
-
-        return `
-          <div class="req-card">
-            <div class="req-top">
-              <strong>♻️ ${r.WasteType || "Waste"}</strong>
-              <span class="badge ${badgeClass}">${r.Status || "Searching"}</span>
-            </div>
-            <div class="muted">👤 ${r.CustomerName || "-"} • 📞 ${r.CustomerPhone || "-"} • 📍 ${r.Location || "Padaviya"}</div>
-            ${r.AssignedCollector ? `<div class="muted" style="margin-top:4px;">🚛 Assigned: <b>${r.AssignedCollector}</b></div>` : ""}
-            ${imgTag}
-            ${controls}
-          </div>
-        `;
-      }).join("");
-
-      renderMap();
-    }
-
-    function renderUsers() {
-      const box = document.getElementById("usersContainer");
-      document.getElementById("userCount").textContent = app.users.length;
-      if (!app.users.length) {
-        box.innerHTML = `<p class="muted">No users yet.</p>`;
-        return;
-      }
-      box.innerHTML = app.users.map(u => `
-        <div class="req-card" style="padding:9px 12px;">
-          <strong>${u.Name || "User"}</strong> • <span class="badge">${u.Role || "Customer"}</span>
-          <div class="muted">📞 ${u.Phone || "-"} • 🌐 ${u.Language || "Sinhala"}</div>
-        </div>
-      `).join("");
-    }
-
-    async function syncFromSheet() {
-      setSyncUI("⏳ Syncing...");
-      try {
-        const res = await fetch(WEB_APP_URL);
-        const data = await res.json();
-        if (data.status === "ok") {
-          app.requests = data.requests || [];
-          app.users = data.users || [];
-          renderRequests();
-          renderUsers();
-          setSyncUI("✅ Live");
-        } else {
-          setSyncUI("⚠️ Error");
-          toast(data.message || "Sync failed");
-        }
-      } catch (e) {
-        setSyncUI("⚠️ Offline");
-        toast("Could not connect to Google Sheet");
-      }
-    }
-
-    async function sendToSheet(payload) {
-      setSyncUI("⏳ Saving...");
-      try {
-        await fetch(WEB_APP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        setTimeout(syncFromSheet, 1100);
-      } catch (e) {
-        setSyncUI("⚠️ Failed");
-        toast("Error saving to sheet");
-      }
-    }
-
-    document.getElementById("langSelect").addEventListener("change", (e) => {
-      app.lang = e.target.value;
-      localStorage.setItem("trashos_lang", app.lang);
-      applyLang();
-    });
-
-    document.getElementById("getOtpBtn").addEventListener("click", () => {
-      const phone = document.getElementById("phoneInput").value.trim();
-      if (!phone) {
-        toast("දුරකථන අංකය ඇතුළත් කරන්න");
-        return;
-      }
-      app.otpCode = String(Math.floor(1000 + Math.random() * 9000));
-      document.getElementById("otpDemoHint").textContent = `(OTP: ${app.otpCode})`;
-      document.getElementById("otpInput").value = app.otpCode;
-      toast(`OTP: ${app.otpCode}`);
-    });
-
-    document.getElementById("verifyLoginBtn").addEventListener("click", async () => {
-      const name = document.getElementById("fullName").value.trim() || "Sasidu Madusanka";
-      const phone = document.getElementById("phoneInput").value.trim();
-      const role = document.getElementById("roleSelect").value;
-      const otpVal = document.getElementById("otpInput").value.trim();
-
-      if (!phone) {
-        toast("දුරකථන අංකය අවශ්‍යයි");
-        return;
-      }
-      if (otpVal && otpVal !== app.otpCode && otpVal !== "1234") {
-        toast("OTP කේතය වැරදියි");
-        return;
-      }
-
-      const userObj = {
-        Email: `${phone}@trashos.lk`,
-        Name: name,
-        Phone: phone,
-        Role: role,
-        Language: app.lang,
-        Status: "Active"
-      };
-
-      app.user = userObj;
-      app.role = role;
-      localStorage.setItem("trashos_user", JSON.stringify(userObj));
-      localStorage.setItem("trashos_role", role);
-      renderSession();
-      renderRequests();
-
-      await sendToSheet({ action: "addUser", ...userObj });
-      toast("ඇතුළු වීම සාර්ථකයි!");
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-      app.user = null;
-      localStorage.removeItem("trashos_user");
-      renderSession();
-      toast("Logout වුණා");
-    });
-
-    document.querySelectorAll(".role-tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        app.role = btn.dataset.role;
-        localStorage.setItem("trashos_role", app.role);
-        renderSession();
-        renderRequests();
-      });
-    });
-
-    document.getElementById("gpsBtn").addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        document.getElementById("locationInput").value = "Padaviya (8.8167, 80.7667)";
-        return;
-      }
-      toast("GPS සොයමින්...");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(5);
-          const lng = pos.coords.longitude.toFixed(5);
-          document.getElementById("locationInput").value = `GPS: ${lat}, ${lng}`;
-          if (mapInstance) mapInstance.setView([pos.coords.latitude, pos.coords.longitude], 15);
-          toast("GPS ලබාගත්තා");
-        },
-        () => {
-          document.getElementById("locationInput").value = "Padaviya (8.8167, 80.7667)";
-          toast("Padaviya location යෙදුවා");
-        }
-      );
-    });
-
-    document.getElementById("photoInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxW = 480;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          app.photoBase64 = canvas.toDataURL("image/jpeg", 0.55);
-          const prev = document.getElementById("photoPreview");
-          prev.src = app.photoBase64;
-          prev.classList.remove("hidden");
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById("submitPickupBtn").addEventListener("click", async () => {
-      const cName = (app.user && app.user.Name) || document.getElementById("fullName").value.trim() || "Sasidu Madusanka";
-      const cPhone = (app.user && app.user.Phone) || document.getElementById("phoneInput").value.trim() || "0721511230";
-      const wType = document.getElementById("wasteType").value;
-      const loc = document.getElementById("locationInput").value.trim() || "Padaviya";
-
-      await sendToSheet({
-        action: "addRequest",
-        CustomerName: cName,
-        CustomerPhone: cPhone,
-        WasteType: wType,
-        Photo: app.photoBase64 || "",
-        Location: loc,
-        Status: "Searching",
-        AssignedCollector: ""
-      });
-
-      document.getElementById("locationInput").value = "";
-      document.getElementById("photoInput").value = "";
-      document.getElementById("photoPreview").classList.add("hidden");
-      app.photoBase64 = "";
-      toast("ඉල්ලීම Google Sheet එකට යැව්වා!");
-    });
-
-    window.saveStatus = async function(idx) {
-      const item = app.requests[idx];
-      if (!item) return;
-      const statusVal = document.getElementById(`st_${idx}`).value;
-      const collectorVal = document.getElementById(`col_${idx}`).value.trim();
-
-      await sendToSheet({
-        action: "updateRequest",
-        CustomerName: item.CustomerName,
-        CustomerPhone: item.CustomerPhone,
-        WasteType: item.WasteType,
-        Status: statusVal,
-        AssignedCollector: collectorVal
-      });
-      toast("Status update කළා!");
-    };
-
-    document.getElementById("syncBtn").addEventListener("click", syncFromSheet);
-
-    applyLang();
-    renderSession();
-    ensureMap();
-    syncFromSheet();
-  </script>
-</body>
-</html>
+    <div class="brand">♻️ TrashOS Smart</div>
+    <div class="h-right">
+      <button type="button" class="pill-btn" id="syncBtn">🔄 <span id="syncText">Live</span></button>
+      <select class="lang-sel" id="langSelect">
+        <option value="Sinhala">ස
