@@ -1,604 +1,98 @@
-<!DOCTYPE html>
-<html lang="si">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EcoLoop Sri Lanka — Smart Waste & Scrap</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
-<style>
-  *{box-sizing:border-box}
-  body{font-family:system-ui,-apple-system,Arial,sans-serif;margin:0;background:#f0fdf4;padding:10px;color:#0f172a;padding-bottom:50px}
-  .topbar{background:#15803d;color:#fff;padding:12px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-  .topbar h3{margin:0;font-size:17px}
-  .card{background:#fff;border-radius:15px;padding:15px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
-  h2,h3,h4{margin-top:0}
-  input,select,textarea,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #cbd5e1;font-size:15px}
-  button{background:#16a34a;color:#fff;border:none;font-weight:bold;cursor:pointer}
-  button.blue{background:#2563eb}
-  button.orange{background:#f97316}
-  button.purple{background:#9333ea}
-  button.red{background:#ef4444}
-  button.gray{background:#475569}
-  button.sm{padding:8px 10px;font-size:13px;width:auto}
-  .hidden{display:none !important}
-  .badge{background:#dcfce7;color:#14532d;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold;display:inline-block}
-  .badge.blue{background:#dbeafe;color:#1e40af}
-  .badge.orange{background:#ffedd5;color:#9a3412}
-  img.preview{width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:6px}
-  .nav-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-  .nav-btn{padding:10px 4px;font-size:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;margin:0}
-  .nav-btn.active{background:#16a34a;color:#fff;border-color:#16a34a}
-  .report-box{background:#f8fafc;border:1px dashed #64748b;padding:10px;border-radius:10px;font-size:13px;white-space:pre-line;margin:8px 0}
-  .truck-box{background:#fffbeb;border:1px solid #fcd34d;padding:12px;border-radius:12px;margin-bottom:10px}
-  .order-item{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:8px 0;background:#fafcfb}
-  #map,#truckMap{height:270px;width:100%;border-radius:12px;margin-top:8px;border:1px solid #cbd5e1;z-index:1}
-  .muted{color:#64748b;font-size:13px}
-  .row{display:flex;gap:8px;align-items:center}
-</style>
-</head>
-<body>
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var reqSheet = getOrCreateSheet(ss, "Requests", ["CustomerName", "CustomerPhone", "WasteType", "Photo", "Location", "Status", "AssignedCollector"]);
+  var userSheet = getOrCreateSheet(ss, "Users", ["Email", "Name", "Phone", "Role", "Language", "Status"]);
+  var truckSheet = getOrCreateSheet(ss, "Trucks", ["City", "ScheduleDay", "Lat", "Lng", "Note"]);
 
-<div class="topbar">
-  <h3>🌱 EcoLoop Sri Lanka</h3>
-  <div style="display:flex;gap:6px;align-items:center">
-    <span id="userBadge" class="badge" style="background:#fff;color:#15803d">Guest</span>
-    <button id="logoutBtn" class="red sm hidden" onclick="logoutUser()">Logout</button>
-  </div>
-</div>
-
-<!-- 1. REGISTER PAGE -->
-<div id="page-register" class="card">
-  <h2>🌱 EcoLoop Sri Lanka</h2>
-  <p class="muted">ආයුබෝවන්! OTP නැතුව ඉක්මනින් Register වෙන්න</p>
-  <input id="regName" placeholder="ඔයාගේ නම - උදා: Sasidu Madusanka">
-  <input id="regPhone" placeholder="Phone - 0721511230" type="tel">
-  <select id="regCity">
-    <option value="Padaviya">පදවිය (Padaviya)</option>
-    <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
-    <option value="Colombo">කොළඹ (Colombo)</option>
-    <option value="Kandy">මහනුවර (Kandy)</option>
-    <option value="Galle">ගාල්ල (Galle)</option>
-    <option value="Jaffna">යාපනය (Jaffna)</option>
-    <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
-    <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
-    <option value="Matara">මාතර (Matara)</option>
-    <option value="Trincomalee">ත්‍රිකුණාමලය (Trincomalee)</option>
-  </select>
-  <select id="regRole">
-    <option value="Customer">පාරිභෝගිකයා - ගෙදර කෙනෙක්</option>
-    <option value="Driver">රියදුරු / Driver (කුණු ලොරි)</option>
-    <option value="ParanaBadu">පරණ බඩු එකතු කරන කෙනෙක්</option>
-    <option value="PHI">PHI / සභාව - Admin</option>
-  </select>
-  <button onclick="enterApp()">ඇතුල් වෙන්න ✅</button>
-</div>
-
-<!-- MAIN APP -->
-<div id="app-main" class="hidden">
-  <div class="nav-bar">
-    <button class="nav-btn active" id="tabBtn-scan" onclick="showSection('scan')">🤖 AI Scan</button>
-    <button class="nav-btn" id="tabBtn-pickup" onclick="showSection('pickup')">🗺️ Map & Orders</button>
-    <button class="nav-btn" id="tabBtn-truck" onclick="showSection('truck')">🚛 කුණු ලොරිය</button>
-    <button class="nav-btn" id="tabBtn-admin" onclick="showSection('admin')">👮 PHI / Users</button>
-  </div>
-
-  <!-- SECTION 1: AI SCAN + VALUE + REPORT -->
-  <div id="sec-scan" class="card">
-    <h3>🤖 AI කසළ ස්කෑන් & වටිනාකම</h3>
-    <p class="muted">කුණු ෆොටෝ එකක් ගන්න/තෝරන්න — වර්ගය, වටිනාකම සහ Report එක ඉබේම හැදේ.</p>
-    <input type="file" id="wastePhoto" accept="image/*" capture="environment" onchange="previewWaste(event)">
-    <img id="wastePreview" class="preview hidden" alt="Waste">
-
-    <input type="number" id="wasteWeight" value="5" min="0.5" step="0.5" placeholder="ඇස්තමේන්තුගත බර (kg)">
-    <input type="text" id="sellerAddress" placeholder="ලිපිනය / ගම (උදා: පදවිය නගරය)">
-
-    <button class="blue" onclick="scanWasteAI()">🔍 AI Scan කර වටිනාකම බලන්න</button>
-
-    <div id="scanResultBox" class="hidden" style="margin-top:10px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong id="resType">Plastic & Polythene</strong>
-        <span id="resPriceBadge" class="badge">Rs. 425</span>
-      </div>
-      <div id="resReport" class="report-box"></div>
-      <div class="row">
-        <input id="gpsInput" placeholder="GPS Location" readonly>
-        <button class="orange sm" onclick="getMyGPS()">📍 GPS</button>
-      </div>
-      <button onclick="sendPickupOrder()">🚚 ළඟම පරණ බඩු / Collector ට යවන්න</button>
-    </div>
-  </div>
-
-  <!-- SECTION 2: ALL-ISLAND PICKUP MAP & ORDERS -->
-  <div id="sec-pickup" class="card hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-      <h3 style="margin:0">🗺️ ලංකාවේ Pickup Map & Orders</h3>
-      <button class="blue sm" onclick="loadFromSheet()">🔄 Refresh</button>
-    </div>
-
-    <div class="row" style="margin-top:6px">
-      <select id="mapCityJump" onchange="jumpMapCity()">
-        <option value="Sri Lanka">🇱🇰 මුළු ලංකාව (All Sri Lanka)</option>
-        <option value="Padaviya">පදවිය (Padaviya)</option>
-        <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
-        <option value="Colombo">කොළඹ (Colombo)</option>
-        <option value="Kandy">මහනුවර (Kandy)</option>
-        <option value="Galle">ගාල්ල (Galle)</option>
-        <option value="Jaffna">යාපනය (Jaffna)</option>
-        <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
-        <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
-        <option value="Matara">මාතර (Matara)</option>
-        <option value="Trincomalee">ත්‍රිකුණාමලය (Trincomalee)</option>
-      </select>
-      <button class="orange sm" onclick="centerMyLocation()">📍 මගේ තැන</button>
-    </div>
-
-    <div id="map"></div>
-
-    <h4 style="margin-top:14px">📦 ලැබී ඇති Pickup Orders (<span id="orderCount">0</span>)</h4>
-    <div id="ordersList"><p class="muted">Loading orders...</p></div>
-  </div>
-
-  <!-- SECTION 3: MUNICIPAL GARBAGE TRUCK SCHEDULE & LIVE LOCATION -->
-  <div id="sec-truck" class="card hidden">
-    <h3>🚛 නගර සභා කුණු ලොරිය එන දිනය & දැන් තැන</h3>
-
-    <select id="truckCitySelect" onchange="changeTruckCity()">
-      <option value="Padaviya">පදවිය (Padaviya)</option>
-      <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
-      <option value="Colombo">කොළඹ (Colombo)</option>
-      <option value="Kandy">මහනුවර (Kandy)</option>
-      <option value="Galle">ගාල්ල (Galle)</option>
-      <option value="Jaffna">යාපනය (Jaffna)</option>
-      <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
-      <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
-      <option value="Matara">මාතර (Matara)</option>
-      <option value="Trincomalee">ත්‍රිකුණාමලය (Trincomalee)</option>
-    </select>
-
-    <div class="truck-box">
-      <div style="font-weight:bold;color:#92400e;margin-bottom:4px" id="truckDayText">
-        📅 කුණු ලොරිය එන දිනය: අඟහරුවාදා සහ සිකුරාදා පෙ.ව. 7.30
-      </div>
-      <div class="muted" id="truckNowText">
-        📍 ලොරිය දැන් ඉන්න තැන: Padaviya Town
-      </div>
-    </div>
-
-    <div id="truckMap"></div>
-
-    <div id="driverControls" style="margin-top:10px">
-      <button class="blue" onclick="updateTruckLiveGPS()">📡 මම Driver — ලොරියේ දැන් GPS තැන Update කරන්න</button>
-      <div class="row">
-        <input id="newTruckDayInput" placeholder="කුණු ලොරිය එන අලුත් දිනය (උදා: සඳුදා පෙ.ව. 8.00)">
-        <button class="orange sm" onclick="saveTruckDay()">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SECTION 4: PHI / ADMIN & USERS -->
-  <div id="sec-admin" class="card hidden">
-    <h3>👮 PHI / සභාව — ලියාපදිංචි පිරිස (<span id="userCount">0</span>)</h3>
-    <p class="muted">පාරිභෝගිකයින්, රියදුරන් සහ පරණ බඩු එකතු කරන්නන්ගේ විස්තර.</p>
-    <div id="usersList"><p class="muted">Loading users...</p></div>
-  </div>
-</div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj-U6A-HXQFnMOqxsD9bJoiQkdbTB7D-jiq0YnBLuI67RXj1p4xg/exec";
-
-// Sri Lanka land-centered coordinates (Padaviya placed inland away from tank water)
-const CITIES = {
-  "Sri Lanka": { lat: 7.8731, lng: 80.7718, zoom: 7, day: "පළාත් පාලන ආයතන කාලසටහන අනුව" },
-  "Padaviya": { lat: 8.8218, lng: 80.7532, zoom: 14, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30 - 10.30)" },
-  "Anuradhapura": { lat: 8.3114, lng: 80.4037, zoom: 13, day: "සඳුදා, බදාදා, සිකුරාදා (පෙ.ව. 7.00 - 11.00)" },
-  "Colombo": { lat: 6.9271, lng: 79.8612, zoom: 13, day: "දිනපතා උදේ 7.00 සහ සවස 6.00" },
-  "Kandy": { lat: 7.2906, lng: 80.6337, zoom: 13, day: "අඟහරුවාදා සහ සෙනසුරාදා (පෙ.ව. 7.30)" },
-  "Galle": { lat: 6.0535, lng: 80.2210, zoom: 13, day: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 8.00)" },
-  "Jaffna": { lat: 9.6615, lng: 80.0255, zoom: 13, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30)" },
-  "Kurunegala": { lat: 7.4863, lng: 80.3623, zoom: 13, day: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30)" },
-  "Ratnapura": { lat: 6.6828, lng: 80.3992, zoom: 13, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 8.00)" },
-  "Matara": { lat: 5.9549, lng: 80.5550, zoom: 13, day: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30)" },
-  "Trincomalee": { lat: 8.5874, lng: 81.2152, zoom: 13, day: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 7.30)" }
-};
-
-const COLLECTORS = [
-  { name: "Padaviya Scrap Center", lat: 8.8225, lng: 80.7520, phone: "0712345678" },
-  { name: "Anuradhapura Eco Buyers", lat: 8.3130, lng: 80.4050, phone: "0778899112" },
-  { name: "Colombo Metro Scrap", lat: 6.9290, lng: 79.8630, phone: "0765544332" },
-  { name: "Kandy Green Recyclers", lat: 7.2920, lng: 80.6350, phone: "0751122334" },
-  { name: "Galle Coastal Scrap", lat: 6.0550, lng: 80.2225, phone: "0709988776" }
-];
-
-let currentUser = JSON.parse(localStorage.getItem("ecoloop_user") || "null");
-let selectedCity = localStorage.getItem("ecoloop_city") || "Padaviya";
-let currentCoords = { lat: CITIES[selectedCity].lat, lng: CITIES[selectedCity].lng };
-let photoData = "";
-let lastScan = null;
-let sheetRequests = [];
-let sheetUsers = [];
-let customDays = JSON.parse(localStorage.getItem("ecoloop_truck_days") || "{}");
-let truckLocations = JSON.parse(localStorage.getItem("ecoloop_truck_locs") || "{}");
-let map, markersLayer, truckMap, truckMarker;
-
-function inSriLanka(lat, lng) {
-  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 5.75 && lat <= 9.95 && lng >= 79.5 && lng <= 82.0;
-}
-
-function parseOrderCoords(locText, idx) {
-  const m = String(locText || "").match(/(\d+\.\d+)\s*,\s*(\d+\.\d+)/);
-  if (m) {
-    const lat = Number(m[1]), lng = Number(m[2]);
-    if (inSriLanka(lat, lng)) return { lat, lng };
-  }
-  const base = CITIES[selectedCity] || CITIES.Padaviya;
-  const offs = [[0.001, -0.0008], [-0.0012, -0.001], [0.0014, 0.0006], [-0.0008, 0.0009]];
-  const o = offs[idx % offs.length];
-  return { lat: Number((base.lat + o[0]).toFixed(5)), lng: Number((base.lng + o[1]).toFixed(5)) };
-}
-
-function distKm(a, b, c, d) {
-  const r = x => x * Math.PI / 180, R = 6371;
-  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-function nearestCollector(lat, lng) {
-  let best = { ...COLLECTORS[0], km: "0.2" }, min = Infinity;
-  COLLECTORS.forEach(c => {
-    const d = distKm(lat, lng, c.lat, c.lng);
-    if (d < min) { min = d; best = { ...c, km: d.toFixed(1) }; }
-  });
-  return best;
-}
-
-function enterApp() {
-  const name = document.getElementById("regName").value.trim();
-  const phone = document.getElementById("regPhone").value.trim();
-  const city = document.getElementById("regCity").value;
-  const role = document.getElementById("regRole").value;
-  if (!name || !phone) { alert("නම සහ දුරකථන අංකය ඇතුළත් කරන්න!"); return; }
-
-  selectedCity = city;
-  currentCoords = { lat: CITIES[city].lat, lng: CITIES[city].lng };
-  currentUser = { Name: name, Phone: phone, City: city, Role: role };
-
-  localStorage.setItem("ecoloop_user", JSON.stringify(currentUser));
-  localStorage.setItem("ecoloop_city", city);
-
-  sendToSheet({
-    action: "addUser",
-    Email: phone + "@ecoloop.lk",
-    Name: name,
-    Phone: phone,
-    Role: role,
-    Language: "Sinhala",
-    Status: "Active (" + city + ")"
-  });
-
-  bootApp();
-}
-
-function logoutUser() {
-  localStorage.removeItem("ecoloop_user");
-  currentUser = null;
-  document.getElementById("app-main").classList.add("hidden");
-  document.getElementById("logoutBtn").classList.add("hidden");
-  document.getElementById("page-register").classList.remove("hidden");
-  document.getElementById("userBadge").textContent = "Guest";
-}
-
-function bootApp() {
-  if (!currentUser) return;
-  document.getElementById("page-register").classList.add("hidden");
-  document.getElementById("app-main").classList.remove("hidden");
-  document.getElementById("logoutBtn").classList.remove("hidden");
-  document.getElementById("userBadge").textContent = currentUser.Name + " (" + currentUser.Role + ")";
-  document.getElementById("sellerAddress").value = currentUser.City || selectedCity;
-  document.getElementById("gpsInput").value = currentCoords.lat + ", " + currentCoords.lng;
-  document.getElementById("truckCitySelect").value = selectedCity;
-  document.getElementById("mapCityJump").value = selectedCity;
-
-  if (currentUser.Role === "ParanaBadu" || currentUser.Role === "PHI") {
-    showSection("pickup");
-  } else if (currentUser.Role === "Driver") {
-    showSection("truck");
-  } else {
-    showSection("scan");
-  }
-  loadFromSheet();
-}
-
-function showSection(sec) {
-  ["scan", "pickup", "truck", "admin"].forEach(s => {
-    document.getElementById("sec-" + s).classList.toggle("hidden", s !== sec);
-    document.getElementById("tabBtn-" + s).classList.toggle("active", s === sec);
-  });
-  if (sec === "pickup") {
-    initMap();
-    renderOrders();
-    setTimeout(() => map && map.invalidateSize(), 200);
-  } else if (sec === "truck") {
-    initTruckMap();
-    renderTruck();
-    setTimeout(() => truckMap && truckMap.invalidateSize(), 200);
-  }
-}
-
-function previewWaste(e) {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      const scale = Math.min(1, 480 / img.width);
-      c.width = Math.round(img.width * scale);
-      c.height = Math.round(img.height * scale);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      photoData = c.toDataURL("image/jpeg", 0.6);
-      const p = document.getElementById("wastePreview");
-      p.src = photoData;
-      p.classList.remove("hidden");
-    };
-    img.src = ev.target.result;
+  var payload = {
+    status: "ok",
+    requests: sheetToObjects(reqSheet),
+    users: sheetToObjects(userSheet),
+    trucks: sheetToObjects(truckSheet)
   };
-  reader.readAsDataURL(file);
+
+  return ContentService.createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
-function scanWasteAI() {
-  if (!photoData) { alert("කරුණාකර මුලින්ම කුණු ෆොටෝ එකක් ගන්න!"); return; }
-  const kg = Math.max(0.5, Number(document.getElementById("wasteWeight").value) || 1);
-  const addr = document.getElementById("sellerAddress").value.trim() || selectedCity;
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var reqSheet = getOrCreateSheet(ss, "Requests", ["CustomerName", "CustomerPhone", "WasteType", "Photo", "Location", "Status", "AssignedCollector"]);
+  var userSheet = getOrCreateSheet(ss, "Users", ["Email", "Name", "Phone", "Role", "Language", "Status"]);
+  var truckSheet = getOrCreateSheet(ss, "Trucks", ["City", "ScheduleDay", "Lat", "Lng", "Note"]);
 
-  const types = [
-    { name: "Metal & Scrap (යකඩ / ලෝහ)", rate: 140 },
-    { name: "Plastic & Polythene (ප්ලාස්ටික්)", rate: 85 },
-    { name: "Paper & Cardboard (කඩදාසි)", rate: 55 },
-    { name: "Glass & E-Waste (වීදුරු / E-waste)", rate: 45 },
-    { name: "Organic / Compost (දිරන කසළ)", rate: 15 }
-  ];
-  let sum = 0;
-  const tail = photoData.slice(-100);
-  for (let i = 0; i < tail.length; i++) sum += tail.charCodeAt(i);
-  const picked = types[sum % types.length];
-  const estRs = Math.round(picked.rate * kg);
-  const near = nearestCollector(currentCoords.lat, currentCoords.lng);
+  var data = JSON.parse(e.postData.contents || "{}");
+  var action = data.action || "";
 
-  lastScan = { type: picked.name, kg, estRs, near, addr };
-
-  const report = [
-    "📋 ECOLOOP AI SCAN & SELLER REPORT",
-    "• විකුණන / යවන කෙනා: " + currentUser.Name + " (" + currentUser.Phone + ")",
-    "• ස්ථානය: " + addr,
-    "• කසළ වර්ගය: " + picked.name,
-    "• බර: " + kg + " kg | වටිනාකම: Rs. " + estRs,
-    "• ළඟම Collector: " + near.name + " (" + near.km + " km)"
-  ].join("\n");
-
-  document.getElementById("resType").textContent = "♻️ " + picked.name;
-  document.getElementById("resPriceBadge").textContent = "වටිනාකම: Rs. " + estRs;
-  document.getElementById("resReport").textContent = report;
-  document.getElementById("scanResultBox").classList.remove("hidden");
-}
-
-function getMyGPS() {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(pos => {
-    const lat = Number(pos.coords.latitude.toFixed(5));
-    const lng = Number(pos.coords.longitude.toFixed(5));
-    if (inSriLanka(lat, lng)) {
-      currentCoords = { lat, lng };
-      document.getElementById("gpsInput").value = lat + ", " + lng;
-      alert("GPS ලබාගත්තා!");
+  if (action === "addUser") {
+    userSheet.appendRow([
+      data.Email || "",
+      data.Name || "",
+      data.Phone || "",
+      data.Role || "Customer",
+      data.Language || "Sinhala",
+      data.Status || "Active"
+    ]);
+  } else if (action === "addRequest") {
+    reqSheet.appendRow([
+      data.CustomerName || "",
+      data.CustomerPhone || "",
+      data.WasteType || "",
+      data.Photo || "",
+      data.Location || "",
+      data.Status || "Pending",
+      data.AssignedCollector || "Waiting Collector"
+    ]);
+  } else if (action === "updateRequest") {
+    var rows = reqSheet.getDataRange().getValues();
+    for (var i = rows.length - 1; i >= 1; i--) {
+      if (String(rows[i][0]) === String(data.CustomerName) && String(rows[i][2]) === String(data.WasteType)) {
+        reqSheet.getRange(i + 1, 6).setValue(data.Status || "Collected");
+        reqSheet.getRange(i + 1, 7).setValue(data.AssignedCollector || "");
+        break;
+      }
     }
-  }, () => alert("GPS ලබාගත නොහැකි විය"));
-}
-
-function sendPickupOrder() {
-  if (!lastScan) { alert("මුලින්ම AI Scan කරන්න!"); return; }
-  const loc = currentCoords.lat + ", " + currentCoords.lng + " (" + lastScan.addr + ")";
-  sendToSheet({
-    action: "addRequest",
-    CustomerName: currentUser.Name,
-    CustomerPhone: currentUser.Phone,
-    WasteType: lastScan.type + " [Rs. " + lastScan.estRs + "]",
-    Photo: photoData,
-    Location: loc,
-    Status: "Assigned to Collector",
-    AssignedCollector: lastScan.near.name + " (" + lastScan.near.km + " km)"
-  });
-  alert("Order එක ළඟම ඉන්න " + lastScan.near.name + " ට යැව්වා!");
-  showSection("pickup");
-}
-
-function initMap() {
-  if (map || typeof L === "undefined") return;
-  const c = CITIES[selectedCity] || CITIES["Sri Lanka"];
-  map = L.map("map").setView([c.lat, c.lng], c.zoom);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(map);
-  markersLayer = L.layerGroup().addTo(map);
-}
-
-function jumpMapCity() {
-  const cName = document.getElementById("mapCityJump").value;
-  const c = CITIES[cName] || CITIES["Sri Lanka"];
-  initMap();
-  if (map) map.setView([c.lat, c.lng], c.zoom);
-}
-
-function centerMyLocation() {
-  initMap();
-  if (!navigator.geolocation) {
-    map && map.setView([currentCoords.lat, currentCoords.lng], 14);
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(pos => {
-    const lat = Number(pos.coords.latitude.toFixed(5));
-    const lng = Number(pos.coords.longitude.toFixed(5));
-    if (inSriLanka(lat, lng)) {
-      currentCoords = { lat, lng };
-      map && map.setView([lat, lng], 15);
+  } else if (action === "saveTruck") {
+    var tRows = truckSheet.getDataRange().getValues();
+    var foundRow = -1;
+    for (var j = 1; j < tRows.length; j++) {
+      if (String(tRows[j][0]) === String(data.City)) {
+        foundRow = j + 1;
+        break;
+      }
     }
-  });
-}
-
-function renderOrders() {
-  initMap();
-  if (markersLayer) markersLayer.clearLayers();
-
-  if (markersLayer && typeof L !== "undefined") {
-    COLLECTORS.forEach(c => {
-      L.circleMarker([c.lat, c.lng], { radius: 8, color: "#2563eb", fillColor: "#60a5fa", fillOpacity: 0.9 })
-        .addTo(markersLayer)
-        .bindPopup("🚛 Collector: <b>" + c.name + "</b><br>📞 " + c.phone);
-    });
-  }
-
-  document.getElementById("orderCount").textContent = sheetRequests.length;
-  const list = document.getElementById("ordersList");
-  if (!sheetRequests.length) {
-    list.innerHTML = "<p class='muted'>තවම Pickup Orders නැත.</p>";
-    return;
-  }
-
-  list.innerHTML = sheetRequests.map((r, i) => {
-    const pt = parseOrderCoords(r.Location, i);
-    if (markersLayer && typeof L !== "undefined") {
-      L.marker([pt.lat, pt.lng]).addTo(markersLayer)
-        .bindPopup("♻️ <b>" + r.WasteType + "</b><br>" + r.CustomerName + " (" + r.CustomerPhone + ")");
+    var rowVals = [data.City || "Padaviya", data.ScheduleDay || "", data.Lat || "", data.Lng || "", data.Note || ""];
+    if (foundRow > 0) {
+      truckSheet.getRange(foundRow, 1, 1, 5).setValues([rowVals]);
+    } else {
+      truckSheet.appendRow(rowVals);
     }
-    const img = (r.Photo && (r.Photo.startsWith("data:image") || r.Photo.startsWith("http")))
-      ? "<img src='" + r.Photo + "' class='preview' style='max-height:130px'>" : "";
-
-    return `
-      <div class="order-item">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong>♻️ ${r.WasteType || "Waste"}</strong>
-          <span class="badge blue">${r.Status || "Pending"}</span>
-        </div>
-        <div class="muted">👤 ${r.CustomerName || "-"} • 📞 ${r.CustomerPhone || "-"}</div>
-        <div class="muted">📍 ${r.Location || "-"}</div>
-        <div class="muted">🚛 ${r.AssignedCollector || "Collector"}</div>
-        ${img}
-        <button class="sm" style="margin-top:6px" onclick="markCollected(${i})">✅ එකතු කළා (Collected)</button>
-      </div>
-    `;
-  }).join("");
-}
-
-function markCollected(idx) {
-  const item = sheetRequests[idx];
-  if (!item) return;
-  sendToSheet({
-    action: "updateRequest",
-    CustomerName: item.CustomerName,
-    CustomerPhone: item.CustomerPhone,
-    WasteType: item.WasteType,
-    Status: "Collected",
-    AssignedCollector: item.AssignedCollector || currentUser.Name
-  });
-  alert("Collected ලෙස Update කළා!");
-}
-
-function initTruckMap() {
-  if (truckMap || typeof L === "undefined") return;
-  const c = CITIES[selectedCity] || CITIES.Padaviya;
-  truckMap = L.map("truckMap").setView([c.lat, c.lng], 14);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(truckMap);
-}
-
-function changeTruckCity() {
-  selectedCity = document.getElementById("truckCitySelect").value;
-  localStorage.setItem("ecoloop_city", selectedCity);
-  renderTruck();
-}
-
-function renderTruck() {
-  initTruckMap();
-  const cityObj = CITIES[selectedCity] || CITIES.Padaviya;
-  const dayText = customDays[selectedCity] || cityObj.day;
-  const tPos = truckLocations[selectedCity] || { lat: cityObj.lat, lng: cityObj.lng, note: selectedCity + " Town Route" };
-
-  document.getElementById("truckDayText").textContent = "📅 [" + selectedCity + "] කුණු ලොරිය එන දිනය: " + dayText;
-  document.getElementById("truckNowText").textContent = "📍 ලොරිය දැන් ඉන්න තැන: (" + tPos.lat + ", " + tPos.lng + ") — " + tPos.note;
-
-  if (truckMap && typeof L !== "undefined") {
-    if (truckMarker) truckMap.removeLayer(truckMarker);
-    truckMarker = L.marker([tPos.lat, tPos.lng]).addTo(truckMap)
-      .bindPopup("🚛 <b>කුණු ලොරිය (" + selectedCity + ")</b><br>📅 " + dayText)
-      .openPopup();
-    truckMap.setView([tPos.lat, tPos.lng], 14);
   }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" }))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
-function updateTruckLiveGPS() {
-  if (!navigator.geolocation) { alert("GPS unsupported"); return; }
-  navigator.geolocation.getCurrentPosition(pos => {
-    const lat = Number(pos.coords.latitude.toFixed(5));
-    const lng = Number(pos.coords.longitude.toFixed(5));
-    if (!inSriLanka(lat, lng)) { alert("ලංකාව ඇතුළත GPS අවශ්‍යයි"); return; }
-    truckLocations[selectedCity] = { lat, lng, note: "Updated by " + currentUser.Name };
-    localStorage.setItem("ecoloop_truck_locs", JSON.stringify(truckLocations));
-    renderTruck();
-    alert("කුණු ලොරියේ දැන් තැන Update වුණා!");
-  }, () => alert("GPS permission දෙන්න"));
-}
-
-function saveTruckDay() {
-  const val = document.getElementById("newTruckDayInput").value.trim();
-  if (!val) return;
-  customDays[selectedCity] = val;
-  localStorage.setItem("ecoloop_truck_days", JSON.stringify(customDays));
-  document.getElementById("newTruckDayInput").value = "";
-  renderTruck();
-  alert("කුණු ලොරිය එන දිනය Save වුණා!");
-}
-
-function renderUsers() {
-  document.getElementById("userCount").textContent = sheetUsers.length;
-  const box = document.getElementById("usersList");
-  if (!sheetUsers.length) {
-    box.innerHTML = "<p class='muted'>No users found.</p>";
-    return;
+function getOrCreateSheet(ss, name, headers) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
   }
-  box.innerHTML = sheetUsers.map(u => `
-    <div class="order-item">
-      <strong>${u.Name || "-"}</strong> <span class="badge orange">${u.Role || "Customer"}</span>
-      <div class="muted">📞 ${u.Phone || "-"} • ${u.Status || ""}</div>
-    </div>
-  `).join("");
+  return sheet;
 }
 
-async function loadFromSheet() {
-  try {
-    const res = await fetch(WEB_APP_URL);
-    const data = await res.json();
-    if (data && data.status === "ok") {
-      sheetRequests = data.requests || [];
-      sheetUsers = data.users || [];
-      renderUsers();
-      if (!document.getElementById("sec-pickup").classList.contains("hidden")) renderOrders();
+function sheetToObjects(sheet) {
+  var data = sheet.getDataRange().getValues();
+  if (data.length < 2) return [];
+  var headers = data[0];
+  var list = [];
+  for (var i = 1; i < data.length; i++) {
+    var obj = {};
+    for (var c = 0; c < headers.length; c++) {
+      obj[headers[c]] = data[i][c];
     }
-  } catch (e) {}
+    list.push(obj);
+  }
+  return list;
 }
-
-async function sendToSheet(payload) {
-  try {
-    await fetch(WEB_APP_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    setTimeout(loadFromSheet, 1000);
-  } catch (e) {}
-}
-
-if (currentUser) bootApp();
-</script>
-</body>
-</html>
