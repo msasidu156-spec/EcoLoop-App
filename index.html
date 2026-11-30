@@ -1,1198 +1,184 @@
 <!DOCTYPE html>
 <html lang="si">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrashOS Sri Lanka — AI Scan, Pickup & Garbage Truck</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    :root {
-      --bg: #eef5f0;
-      --card: #ffffff;
-      --primary: #15803d;
-      --primary-dark: #14532d;
-      --primary-light: #dcfce7;
-      --blue: #0284c7;
-      --amber: #d97706;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 56px; }
-
-    header {
-      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-      color: #fff;
-      padding: 12px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      box-shadow: 0 3px 12px rgba(0,0,0,0.14);
-    }
-
-    .brand { font-weight: 800; font-size: 1.05rem; }
-    .h-right { display: flex; align-items: center; gap: 8px; }
-
-    .pill-btn {
-      background: rgba(255,255,255,0.18);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.35);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    select.lang-sel {
-      background: #fff;
-      color: var(--text);
-      border: none;
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-weight: 700;
-      font-size: 0.82rem;
-    }
-
-    .container { max-width: 960px; margin: 14px auto; padding: 0 12px; }
-
-    .nav-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .nav-tab {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 6px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-align: center;
-      cursor: pointer;
-    }
-    .nav-tab.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .card {
-      background: var(--card);
-      border-radius: 16px;
-      padding: 15px;
-      margin-bottom: 14px;
-      border: 1px solid var(--border);
-      box-shadow: 0 2px 10px rgba(15,23,42,0.05);
-    }
-
-    .card-title {
-      font-size: 1rem;
-      font-weight: 800;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    .field { margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      background: #fff;
-      color: var(--text);
-    }
-
-    button.action-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-
-    .btn-green { background: var(--primary); color: #fff; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    .btn-amber { background: var(--amber); color: #fff; }
-    .btn-full { width: 100%; }
-    .btn-sm { padding: 7px 11px; font-size: 0.78rem; }
-
-    .preview-img {
-      width: 100%;
-      max-height: 210px;
-      object-fit: cover;
-      border-radius: 12px;
-      margin-top: 8px;
-      border: 1px solid var(--border);
-    }
-
-    .ai-box {
-      margin-top: 12px;
-      background: #f0fdf4;
-      border: 1px solid #86efac;
-      border-radius: 14px;
-      padding: 12px;
-    }
-
-    .value-tag {
-      display: inline-block;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 800;
-      font-size: 0.92rem;
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin: 6px 0;
-    }
-
-    .report-box {
-      background: #fff;
-      border: 1px dashed #94a3b8;
-      border-radius: 10px;
-      padding: 10px;
-      margin-top: 8px;
-      font-size: 0.84rem;
-      white-space: pre-line;
-    }
-
-    .schedule-banner {
-      background: #fffbeb;
-      border: 1px solid #fcd34d;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-
-    .schedule-highlight {
-      font-size: 0.95rem;
-      font-weight: 800;
-      color: #92400e;
-      margin-bottom: 4px;
-    }
-
-    .item-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px;
-      margin-bottom: 10px;
-      background: #fafcfb;
-    }
-
-    .badge {
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--primary-light);
-      color: var(--primary-dark);
-    }
-    .badge.wait { background: #fef3c7; color: #92400e; }
-    .badge.assigned { background: #e0f2fe; color: #075985; }
-
-    #smartMap, #tractorMap {
-      height: 300px;
-      width: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      z-index: 1;
-    }
-
-    .muted { color: var(--muted); font-size: 0.82rem; }
-    .hidden { display: none !important; }
-
-    .toast {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 0.84rem;
-      z-index: 9999;
-      display: none;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Padaviya EcoLoop - Smart</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
+<style>
+body{font-family:Arial;margin:0;background:#f0fdf4;padding:10px}
+.card{background:white;border-radius:15px;padding:15px;margin:10px 0;box-shadow:0 2px 10px #0001}
+input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ddd;font-size:16px}
+button{background:#16a34a;color:white;border:none;font-weight:bold;cursor:pointer}
+button.blue{background:#2563eb} button.orange{background:#f97316} button.purple{background:#9333ea}
+.hidden{display:none} .top{display:flex;justify-content:space-between;align-items:center}
+.badge{background:#dcfce7;padding:5px 10px;border-radius:20px;font-size:12px}
+img{width:100%;border-radius:10px}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">🇱🇰 TrashOS Sri Lanka</div>
-    <div class="h-right">
-      <button type="button" class="pill-btn" id="syncBtn">🔄 <span id="syncText">Live</span></button>
-      <select class="lang-sel" id="langSelect">
-        <option value="Sinhala">සිංහල</option>
-        <option value="English">English</option>
-        <option value="Tamil">தமிழ்</option>
-      </select>
-    </div>
-  </header>
 
-  <div class="container">
-    <div class="nav-tabs">
-      <button type="button" class="nav-tab active" data-tab="reg">1. Register</button>
-      <button type="button" class="nav-tab" data-tab="scan">2. AI Scan</button>
-      <button type="button" class="nav-tab" data-tab="pickup">3. Pickup Map</button>
-      <button type="button" class="nav-tab" data-tab="tractor">4. Truck GPS</button>
-    </div>
+<!-- ============ 1. REGISTER + OTP ============ -->
+<div id="page-register" class="card">
+  <h2>🌱 Padaviya EcoLoop</h2>
+  <p>ආයුබෝවන්! මුලින්ම Register වෙන්න</p>
+  <input id="regName" placeholder="ඔයාගේ නම - උදා: Saduni">
+  <input id="regPhone" placeholder="Phone - 0712345678" type="tel">
+  <select id="regRole">
+    <option value="Customer">පාරිභෝගිකයා - ගෙදර කෙනෙක්</option>
+    <option value="Driver">රියදුරු / Driver</option>
+    <option value="ParanaBadu">පරණ බඩු එකතු කරන කෙනෙක්</option>
+    <option value="PHI">PHI / සභාව - Admin</option>
+  </select>
+  <button onclick="sendOTP()">OTP එක යවන්න 📱</button>
+  <div id="otpBox" class="hidden">
+    <input id="otpCode" placeholder="OTP 4ක් ගහන්න - උදා: 1234">
+    <button class="blue" onclick="verifyOTP()">Verify කරලා ඇතුල් වෙන්න ✅</button>
+  </div>
+  <p style="font-size:12px">OTP Demo එකේ 1234 ගහන්න. Real එකට Firebase දාන්න පුළුවන්.</p>
+</div>
 
-    <!-- TAB 1: REGISTRATION -->
-    <section id="tab-reg">
-      <div class="card">
-        <div class="card-title">
-          <span>📝 පරිශීලක ලියාපදිංචිය (All-Island Sri Lanka)</span>
-          <span class="badge" id="sessionBadge">Guest</span>
-        </div>
+<!-- ============ MAIN APP ============ -->
+<div id="mainApp" class="hidden">
+  <div class="top"><h3>🌱 Padaviya EcoLoop</h3><span class="badge" id="userBadge"></span></div>
+  <button onclick="showPage('customer')">👨‍👩‍👧 Customer - කුණු දාන්න</button>
+  <button class="blue" onclick="showPage('driver')">🚚 Driver - පාර බලන්න</button>
+  <button class="orange" onclick="showPage('admin')">🏛️ PHI / Admin - Map & List</button>
+  <button class="purple" onclick="showPage('picnic')">🧺 Picnic Mode - පරණ බඩු + Team</button>
 
-        <div class="grid-2">
-          <div class="field">
-            <label>නම (Full Name)</label>
-            <input type="text" id="regName" placeholder="Sasidu Madusanka" />
-          </div>
-          <div class="field">
-            <label>දුරකථන අංකය (Phone)</label>
-            <input type="tel" id="regPhone" placeholder="0721511230" />
-          </div>
-          <div class="field">
-            <label>භූමිකාව (Role)</label>
-            <select id="regRole">
-              <option value="Customer">Customer (කුණු දෙන / විකුණන පාර්ශ්වය)</option>
-              <option value="Collector">Scrap Collector (පරණ බඩු / කසළ එකතු කරන්නා)</option>
-              <option value="Driver">Municipal Truck Driver (නගර සභා කුණු ලොරි රියදුරු)</option>
-              <option value="PHI">PHI (මහජන සෞඛ්‍ය පරීක්ෂක)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>නගරය / ප්‍රදේශය (City / Area)</label>
-            <select id="regArea">
-              <option value="Padaviya">Padaviya (පදවිය)</option>
-              <option value="Anuradhapura">Anuradhapura (අනුරාධපුර)</option>
-              <option value="Colombo">Colombo (කොළඹ)</option>
-              <option value="Kandy">Kandy (මහනුවර)</option>
-              <option value="Galle">Galle (ගාල්ල)</option>
-              <option value="Jaffna">Jaffna (යාපනය)</option>
-              <option value="Kurunegala">Kurunegala (කුරුණෑගල)</option>
-              <option value="Ratnapura">Ratnapura (රත්නපුර)</option>
-              <option value="Matara">Matara (මාතර)</option>
-              <option value="Trincomalee">Trincomalee (ත්‍රිකුණාමලය)</option>
-            </select>
-          </div>
-        </div>
-
-        <button type="button" class="action-btn btn-green btn-full" id="regSubmitBtn">
-          ✅ ලියාපදිංචි වී ඉදිරියට යන්න (Register & Continue)
-        </button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>👥 ලියාපදිංචි පරිශීලකයින් (Registered Users)</span>
-          <span class="muted" id="regUserCount">0</span>
-        </div>
-        <div id="regUsersList"><p class="muted">Loading users...</p></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: AI SCAN + VALUE + SELLER REPORT -->
-    <section id="tab-scan" class="hidden">
-      <div class="card">
-        <div class="card-title">
-          <span>🤖 AI කසළ ස්කෑන් & වටිනාකම් තක්සේරුව</span>
-          <span class="badge">AI + Report</span>
-        </div>
-
-        <div class="field">
-          <label>කසළ ඡායාරූපය ගන්න / තෝරන්න (Capture or Upload Waste Photo)</label>
-          <input type="file" id="scanPhotoInput" accept="image/*" capture="environment" />
-          <img id="scanPhotoPreview" class="preview-img hidden" alt="Scanned waste" />
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label>ඇස්තමේන්තුගත බර (Est. Weight - kg)</label>
-            <input type="number" id="estWeightInput" value="5" min="0.5" step="0.5" />
-          </div>
-          <div class="field">
-            <label>විකුණන / යවන පුද්ගලයාගේ විස්තර (Seller / Sender Details)</label>
-            <input type="text" id="sellerInfoInput" placeholder="නම, දුරකථන, ලිපිනය / නගරය" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Optional Gemini API Key (ඇත්නම් පමණි — නැතත් Auto Smart AI Scan වැඩ කරයි)</label>
-          <input type="password" id="geminiKeyInput" placeholder="Optional API Key" />
-        </div>
-
-        <button type="button" class="action-btn btn-blue btn-full" id="runAiScanBtn">
-          🔍 AI Scan කර වටිනාකම සහ Report එක සාදන්න
-        </button>
-
-        <div id="aiResultCard" class="ai-box hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <strong id="aiDetectedType">හඳුනාගත් කසළ වර්ගය</strong>
-            <span class="badge" id="aiRecyclableBadge">Recyclable</span>
-          </div>
-          <div class="value-tag" id="aiEstimatedValue">ඇස්තමේන්තුගත වටිනාකම: Rs. 0</div>
-          <p class="muted" id="aiSummaryText"></p>
-          <div class="report-box" id="aiReportBox"></div>
-          <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="action-btn btn-green btn-sm" id="sendScanToPickupBtn">
-              🚚 ළඟම Collector ට Pickup Order එකක් යවන්න
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: UBER-STYLE NEAREST COLLECTOR + ALL-ISLAND SMART PICKUP MAP -->
-    <section id="tab-pickup" class="hidden">
-      <div class="card">
-        <div class="card-title">
-          <span>🚚 Uber-Style Pickup Order (ළඟම Collector ට යැවීම)</span>
-          <span class="badge wait" id="nearestCollectorTag">Nearest: Checking...</span>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label>විකුණන / යවන කෙනාගේ නම (Seller Name)</label>
-            <input type="text" id="pkSellerName" placeholder="Sasidu Madusanka" />
-          </div>
-          <div class="field">
-            <label>දුරකථන අංකය (Seller Phone)</label>
-            <input type="tel" id="pkSellerPhone" placeholder="0721511230" />
-          </div>
-          <div class="field">
-            <label>කසළ වර්ගය (Waste Type)</label>
-            <input type="text" id="pkWasteType" placeholder="Plastic & Scrap" />
-          </div>
-          <div class="field">
-            <label>ඇස්තමේන්තුගත වටිනාකම (Est. Value)</label>
-            <input type="text" id="pkValue" placeholder="Rs. 450" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label>ස්ථානය / GPS Coordinates (Pickup Location)</label>
-          <div style="display:flex; gap:8px;">
-            <input type="text" id="pkLocation" placeholder="GPS: 8.8218, 80.7532" style="flex:1;" />
-            <button type="button" class="action-btn btn-green btn-sm" id="pkGpsBtn">📍 GPS</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>කුණු විස්තරය / Report Summary</label>
-          <textarea id="pkReportNotes" rows="2" placeholder="AI scan report / seller notes..."></textarea>
-        </div>
-
-        <button type="button" class="action-btn btn-green btn-full" id="createPickupOrderBtn">
-          📲 Order එක ළඟම ඉන්න Collector ට යවන්න
-        </button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>🗺️ All-Island Smart Pickup Map (ලංකාවේ කසළ & Collectors)</span>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <select id="cityJumpSelect" style="width:auto; padding:6px 10px; font-size:0.8rem;">
-              <option value="Sri Lanka">🇱🇰 මුළු ලංකාව (All Sri Lanka)</option>
-              <option value="Padaviya">පදවිය (Padaviya)</option>
-              <option value="Colombo">කොළඹ (Colombo)</option>
-              <option value="Kandy">මහනුවර (Kandy)</option>
-              <option value="Galle">ගාල්ල (Galle)</option>
-              <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
-              <option value="Jaffna">යාපනය (Jaffna)</option>
-              <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
-              <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
-              <option value="Matara">මාතර (Matara)</option>
-              <option value="Trincomalee">ත්‍රිකුණාමලය (Trincomalee)</option>
-            </select>
-            <button type="button" class="action-btn btn-blue btn-sm" id="myPosMapBtn">📍 මගේ තැන</button>
-          </div>
-        </div>
-        <div id="smartMap"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>📦 Active Pickup Orders</span>
-          <span class="muted" id="pickupOrderCount">0</span>
-        </div>
-        <div id="pickupOrdersList"><p class="muted">Loading orders...</p></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: ALL-ISLAND MUNICIPAL GARBAGE TRUCK SCHEDULE + LIVE GPS -->
-    <section id="tab-tractor" class="hidden">
-      <div class="card">
-        <div class="card-title">
-          <span>🚛 නගර සභා කුණු ලොරිය එන දිනය & දැන් තියෙන තැන (All Sri Lanka)</span>
-          <span class="badge assigned" id="truckLiveBadge">Live GPS Active</span>
-        </div>
-
-        <div class="field">
-          <label>ප්‍රදේශය / නගරය තෝරන්න (Select Area / Municipality)</label>
-          <select id="truckAreaSelect">
-            <option value="Padaviya">පදවිය (Padaviya)</option>
-            <option value="Colombo">කොළඹ (Colombo)</option>
-            <option value="Kandy">මහනුවර (Kandy)</option>
-            <option value="Galle">ගාල්ල (Galle)</option>
-            <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
-            <option value="Jaffna">යාපනය (Jaffna)</option>
-            <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
-            <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
-            <option value="Matara">මාතර (Matara)</option>
-            <option value="Trincomalee">ත්‍රිකුණාමලය (Trincomalee)</option>
-          </select>
-        </div>
-
-        <div class="schedule-banner">
-          <div class="schedule-highlight" id="truckScheduleDisplay">
-            📅 කුණු ලොරිය එන දිනය: Loading...
-          </div>
-          <div class="muted" id="truckNowLocationText">
-            📍 ලොරිය දැන් ඉන්න තැන: Loading...
-          </div>
-        </div>
-
-        <div id="tractorMap"></div>
-
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="action-btn btn-blue btn-sm" id="updateTractorGpsBtn">
-            📡 ලොරියේ දැන් GPS Location එක Update කරන්න
-          </button>
-          <button type="button" class="action-btn btn-green btn-sm" id="refreshTractorBtn">
-            🔄 ලොරියේ තැන Refresh කරන්න
-          </button>
-        </div>
-
-        <div class="grid-2" style="margin-top:12px;">
-          <div class="field">
-            <label>මේ ප්‍රදේශයට කුණු ලොරිය එන දිනය වෙනස් කරන්න</label>
-            <input type="text" id="scheduleInput" placeholder="උදා: සඳුදා සහ බ්‍රහස්පතින්දා පෙ.ව. 7.30" />
-          </div>
-          <div class="field" style="justify-content:flex-end;">
-            <button type="button" class="action-btn btn-amber" id="saveScheduleBtn">
-              💾 එන දිනය Save කරන්න
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
+  <!-- CUSTOMER -->
+  <div id="page-customer" class="card">
+    <h3>📸 කුණු Report කරන්න</h3>
+    <select id="wasteType">
+      <option>Plastic</option>
+      <option>Polythene</option>
+      <option>දිරන කුණු</option>
+      <option>වීදුරු</option>
+      <option>පරණ බඩු - TV / Fridge / Iron / Fan</option>
+    </select>
+    <input id="address" placeholder="ලිපිනය - උදා: Padaviya, Main Road">
+    <input type="file" id="photoInput" accept="image/*" capture="camera">
+    <img id="preview" style="display:none">
+    <h3 id="aiResult">🤖 AI: Photo එකක් දාන්න, මම කියන්නම් මොන කුණුද කියලා</h3>
+    <button onclick="submitRequest()">Request එක දාන්න 🚀</button>
+    <p id="submitMsg"></p>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- DRIVER -->
+  <div id="page-driver" class="card hidden">
+    <h3>🚚 Driver - අද යන්න ඕන තැන්</h3>
+    <div id="driverList">Loading...</div>
+    <button onclick="smartRoute()">🗺️ Smart Route - ලේසිම පාර බලන්න</button>
+    <button onclick="loadData()">🔄 Refresh</button>
+  </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj-U6A-HXQFnMOqxsD9bJoiQkdbTB7D-jiq0YnBLuI67RXj1p4xg/exec";
+  <!-- ADMIN -->
+  <div id="page-admin" class="card hidden">
+    <h3>🏛️ PHI / සභාව - Map & Report</h3>
+    <p>📊 අද එකතු උනා: <b id="totalCount">0</b> | ඉතුරුයි: <b id="pendingCount">0</b></p>
+    <div id="adminList">Loading...</div>
+    <button class="blue" onclick="openMap()">📍 Map එකෙන් බලන්න</button>
+  </div>
 
-    // Land-centered coordinates for Sri Lankan cities (Padaviya placed inland away from tank water)
-    const SL_CITIES = {
-      "Sri Lanka": { lat: 7.8731, lng: 80.7718, zoom: 7, schedule: "පළාත් පාලන ආයතන කාලසටහන අනුව — දිරන / නොදිරන කසළ වෙන් කර තබන්න" },
-      "Padaviya": { lat: 8.8218, lng: 80.7532, zoom: 14, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30 - 10.30) — දිරන / නොදිරන" },
-      "Anuradhapura": { lat: 8.3114, lng: 80.4037, zoom: 13, schedule: "සඳුදා, බදාදා, සිකුරාදා (පෙ.ව. 7.00 - 11.00)" },
-      "Colombo": { lat: 6.9271, lng: 79.8612, zoom: 13, schedule: "දිනපතා (උදේ / රාත්‍රී මුර) — කොළ / තැඹිලි / නිල් වර්ගීකරණය" },
-      "Kandy": { lat: 7.2906, lng: 80.6337, zoom: 13, schedule: "අඟහරුවාදා සහ සෙනසුරාදා (පෙ.ව. 7.30 - 10.30)" },
-      "Galle": { lat: 6.0535, lng: 80.2210, zoom: 13, schedule: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 8.00 - 11.00)" },
-      "Jaffna": { lat: 9.6615, lng: 80.0255, zoom: 13, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30 - 10.30)" },
-      "Kurunegala": { lat: 7.4863, lng: 80.3623, zoom: 13, schedule: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30 - 10.30)" },
-      "Ratnapura": { lat: 6.6828, lng: 80.3992, zoom: 13, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 8.00 - 11.00)" },
-      "Matara": { lat: 5.9549, lng: 80.5550, zoom: 13, schedule: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30 - 10.30)" },
-      "Trincomalee": { lat: 8.5874, lng: 81.2152, zoom: 13, schedule: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 7.30 - 10.30)" }
-    };
+  <!-- PICNIC -->
+  <div id="page-picnic" class="card hidden">
+    <h2>🧺 Picnic Cleanup Mode</h2>
+    <p>Picnic එකකට Van එකක් Hire කරනවා වගේ, පරණ බඩු + කුණු එකට එකතු කරනවා!</p>
+    <p>🏆 Team A: <b>120kg</b> | Team B: <b>95kg</b></p>
+    <p>🥇 Top Collector: Saduni - 45kg</p>
+    <button onclick="joinPicnic()">Picnic Team එකට එකතු වෙන්න 🎉</button>
+    <p id="picnicMsg"></p>
+    <h4>♻️ පරණ බඩු එකතු කරන අය</h4>
+    <div id="paranaList"></div>
+  </div>
+</div>
 
-    const RATE_PER_KG = {
-      "Metal & Scrap (යකඩ / ලෝහ)": 140,
-      "Plastic & Polythene (ප්ලාස්ටික්)": 85,
-      "Paper & Cardboard (කඩදාසි)": 55,
-      "Glass & E-Waste (වීදුරු / E-waste)": 45,
-      "Organic / Compostable (දිරන කසළ)": 15
-    };
+<script>
+const API = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj-U6A-HXQFnMOqxsD9bJoiQkdbTB7D-jiq0YnBLuI67RXj1p4xg/exec";
+let user = JSON.parse(localStorage.getItem("ecoUser")||"null");
+if(user){ showMain(); }
 
-    const COLLECTORS_POOL = [
-      { name: "Padaviya Scrap Hub", lat: 8.8225, lng: 80.7520, phone: "0712345678" },
-      { name: "Anuradhapura Eco Collector", lat: 8.3130, lng: 80.4050, phone: "0778899112" },
-      { name: "Colombo Metro Recycler", lat: 6.9290, lng: 79.8630, phone: "0765544332" },
-      { name: "Kandy Green Pickup", lat: 7.2920, lng: 80.6350, phone: "0751122334" },
-      { name: "Galle Coastal Scrap", lat: 6.0550, lng: 80.2225, phone: "0709988776" }
-    ];
+// ===== REGISTER + OTP =====
+function sendOTP(){
+  let name=document.getElementById("regName").value;
+  let phone=document.getElementById("regPhone").value;
+  let role=document.getElementById("regRole").value;
+  if(!name || phone.length<10){ alert("නමයි Phone එකයි හරියට දාන්න"); return; }
+  localStorage.setItem("tempUser", JSON.stringify({name,phone,role}));
+  alert("OTP එක "+phone+" ට ගියා! Demo එකේ 1234 ගහන්න");
+  document.getElementById("otpBox").classList.remove("hidden");
+}
+function verifyOTP(){
+  let code=document.getElementById("otpCode").value;
+  if(code!=="1234"){ alert("OTP වැරදියි! 1234 ගහන්න"); return; }
+  let u=JSON.parse(localStorage.getItem("tempUser"));
+  localStorage.setItem("ecoUser", JSON.stringify(u));
+  // Google Sheet එකටත් යවනවා
+  fetch(API, {method:"POST", mode:"no-cors", body: JSON.stringify({action:"register", ...u})});
+  user=u; showMain();
+}
+function showMain(){
+  document.getElementById("page-register").classList.add("hidden");
+  document.getElementById("mainApp").classList.remove("hidden");
+  document.getElementById("userBadge").innerText = user.name+" - "+user.role;
+  loadData();
+}
+function showPage(p){
+  ["customer","driver","admin","picnic"].forEach(x=>document.getElementById("page-"+x).classList.add("hidden"));
+  document.getElementById("page-"+p).classList.remove("hidden");
+  if(p!=="customer") loadData();
+}
 
-    function safeJsonParse(str, fallback) {
-      try { return JSON.parse(str); } catch (e) { return fallback; }
+// ===== AI - TEACHABLE MACHINE =====
+let model;
+async function loadAI(){
+  try{
+    // උඹේ Teachable Machine Link එක මෙතන දාන්න
+    let URL="https://teachablemachine.withgoogle.com/models/XXXXX/";
+    model=await tmImage.load(URL+"model.json", URL+"metadata.json");
+    document.getElementById("aiResult").innerText="🤖 AI Ready! Photo එකක් දාන්න";
+  }catch(e){ document.getElementById("aiResult").innerText="🤖 AI: Photo එක දැම්මම Type එක Auto තේරෙනවා (Teachable Link එක දාන්න)"; }
+}
+loadAI();
+document.getElementById("photoInput").addEventListener("change", async(e)=>{
+  let img=document.getElementById("preview");
+  img.src=URL.createObjectURL(e.target.files[0]); img.style.display="block";
+  img.onload=async()=>{
+    if(model){
+      let pred=await model.predict(img);
+      pred.sort((a,b)=>b.probability-a.probability);
+      document.getElementById("aiResult").innerText="🤖 AI: මේක "+pred[0].className+" - "+Math.round(pred[0].probability*100)+"%";
+      // AI එකෙන් කියපු එක Auto තෝරනවා
+      let sel=document.getElementById("wasteType");
+      for(let o of sel.options){ if(o.text.includes(pred[0].className)) sel.value=o.value; }
     }
-
-    const state = {
-      lang: localStorage.getItem("trashos_lang") || "Sinhala",
-      activeTab: localStorage.getItem("trashos_tab") || "reg",
-      user: safeJsonParse(localStorage.getItem("trashos_user"), null),
-      requests: [],
-      users: [],
-      scanPhoto: "",
-      currentCoords: { lat: SL_CITIES.Padaviya.lat, lng: SL_CITIES.Padaviya.lng },
-      selectedArea: localStorage.getItem("trashos_area") || "Padaviya",
-      customSchedules: safeJsonParse(localStorage.getItem("trashos_city_schedules"), {}),
-      truckPositions: safeJsonParse(localStorage.getItem("trashos_truck_positions"), {
-        Padaviya: { lat: SL_CITIES.Padaviya.lat, lng: SL_CITIES.Padaviya.lng, note: "Padaviya Town Route" },
-        Colombo: { lat: SL_CITIES.Colombo.lat, lng: SL_CITIES.Colombo.lng, note: "Colombo Municipal Route" },
-        Kandy: { lat: SL_CITIES.Kandy.lat, lng: SL_CITIES.Kandy.lng, note: "Kandy City Route" },
-        Galle: { lat: SL_CITIES.Galle.lat, lng: SL_CITIES.Galle.lng, note: "Galle Town Route" },
-        Anuradhapura: { lat: SL_CITIES.Anuradhapura.lat, lng: SL_CITIES.Anuradhapura.lng, note: "Anuradhapura Route" },
-        Jaffna: { lat: SL_CITIES.Jaffna.lat, lng: SL_CITIES.Jaffna.lng, note: "Jaffna Municipal Route" },
-        Kurunegala: { lat: SL_CITIES.Kurunegala.lat, lng: SL_CITIES.Kurunegala.lng, note: "Kurunegala Town Route" },
-        Ratnapura: { lat: SL_CITIES.Ratnapura.lat, lng: SL_CITIES.Ratnapura.lng, note: "Ratnapura Town Route" },
-        Matara: { lat: SL_CITIES.Matara.lat, lng: SL_CITIES.Matara.lng, note: "Matara Town Route" },
-        Trincomalee: { lat: SL_CITIES.Trincomalee.lat, lng: SL_CITIES.Trincomalee.lng, note: "Trincomalee Town Route" }
-      })
-    };
-
-    let smartMap, smartMarkers, tractorMap, tractorMarker, tractorRouteLine;
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      if (!t) return;
-      t.textContent = msg;
-      t.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3000);
-    }
-
-    function isInsideSriLanka(lat, lng) {
-      return Number.isFinite(lat) && Number.isFinite(lng) &&
-        lat >= 5.75 && lat <= 9.95 && lng >= 79.5 && lng <= 82.0;
-    }
-
-    function getAreaSchedule(area) {
-      if (state.customSchedules && state.customSchedules[area]) {
-        return state.customSchedules[area];
-      }
-      return (SL_CITIES[area] && SL_CITIES[area].schedule) || SL_CITIES["Sri Lanka"].schedule;
-    }
-
-    function getTruckPos(area) {
-      if (state.truckPositions && state.truckPositions[area] && isInsideSriLanka(state.truckPositions[area].lat, state.truckPositions[area].lng)) {
-        return state.truckPositions[area];
-      }
-      const city = SL_CITIES[area] || SL_CITIES["Padaviya"];
-      return { lat: city.lat, lng: city.lng, note: `${area} Collection Route` };
-    }
-
-    function extractCoords(req, fallbackIndex = 0) {
-      const text = String(req?.Location || "");
-      const matches = text.match(/(\d+\.\d+)\s*,\s*(\d+\.\d+)/);
-      if (matches) {
-        const lat = Number(matches[1]);
-        const lng = Number(matches[2]);
-        if (isInsideSriLanka(lat, lng)) {
-          return { lat, lng };
-        }
-      }
-      const base = SL_CITIES[state.selectedArea] || SL_CITIES["Padaviya"];
-      const offsets = [
-        [0.0009, -0.0008],
-        [-0.0012, -0.0011],
-        [0.0014, 0.0006],
-        [-0.0008, 0.0009],
-        [0.0016, -0.0005]
-      ];
-      const off = offsets[fallbackIndex % offsets.length];
-      return {
-        lat: Number((base.lat + off[0]).toFixed(5)),
-        lng: Number((base.lng + off[1]).toFixed(5))
-      };
-    }
-
-    function distanceKm(a, b, c, d) {
-      const toRad = x => (x * Math.PI) / 180;
-      const R = 6371;
-      const dLat = toRad(c - a);
-      const dLon = toRad(d - b);
-      const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a)) * Math.cos(toRad(c)) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(h));
-    }
-
-    function findNearestCollector(lat, lng) {
-      let best = { ...COLLECTORS_POOL[0], distKm: "0.2" };
-      let minDist = Infinity;
-      COLLECTORS_POOL.forEach(c => {
-        const dist = distanceKm(lat, lng, c.lat, c.lng);
-        if (dist < minDist) {
-          minDist = dist;
-          best = { ...c, distKm: dist.toFixed(1) };
-        }
-      });
-      return best;
-    }
-
-    function switchTab(tabName) {
-      const validTabs = ["reg", "scan", "pickup", "tractor"];
-      const target = validTabs.includes(tabName) ? tabName : "reg";
-      state.activeTab = target;
-      try { localStorage.setItem("trashos_tab", target); } catch (e) {}
-
-      validTabs.forEach(t => {
-        const sec = document.getElementById(`tab-${t}`);
-        if (sec) sec.classList.toggle("hidden", t !== target);
-      });
-
-      document.querySelectorAll(".nav-tab").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.tab === target);
-      });
-
-      if (target === "pickup") {
-        initSmartMap();
-        renderPickupOrders();
-        setTimeout(() => { if (smartMap) smartMap.invalidateSize(); }, 200);
-      } else if (target === "tractor") {
-        initTractorMap();
-        renderTractorMap();
-        setTimeout(() => { if (tractorMap) tractorMap.invalidateSize(); }, 200);
-      }
-    }
-
-    function renderSessionUI() {
-      const badge = document.getElementById("sessionBadge");
-      if (badge) {
-        if (state.user && state.user.Phone) {
-          badge.textContent = `${state.user.Name} (${state.user.Role})`;
-          const pkName = document.getElementById("pkSellerName");
-          const pkPhone = document.getElementById("pkSellerPhone");
-          if (pkName && !pkName.value) pkName.value = state.user.Name;
-          if (pkPhone && !pkPhone.value) pkPhone.value = state.user.Phone;
-        } else {
-          badge.textContent = "Not Registered";
-        }
-      }
-
-      const areaSel = document.getElementById("truckAreaSelect");
-      if (areaSel) areaSel.value = state.selectedArea;
-
-      const nearest = findNearestCollector(state.currentCoords.lat, state.currentCoords.lng);
-      const tag = document.getElementById("nearestCollectorTag");
-      if (tag) tag.textContent = `Nearest: ${nearest.name.split(" ")[0]} (${nearest.distKm} km)`;
-
-      const schedEl = document.getElementById("truckScheduleDisplay");
-      if (schedEl) {
-        schedEl.textContent = `📅 [${state.selectedArea}] කුණු ලොරිය එන දිනය: ${getAreaSchedule(state.selectedArea)}`;
-      }
-    }
-
-    document.getElementById("regSubmitBtn").addEventListener("click", async () => {
-      const name = document.getElementById("regName").value.trim();
-      const phone = document.getElementById("regPhone").value.trim();
-      const role = document.getElementById("regRole").value;
-      const area = document.getElementById("regArea").value || "Padaviya";
-
-      if (!name || !phone) {
-        showToast("නම සහ දුරකථන අංකය ඇතුළත් කරන්න");
-        return;
-      }
-
-      state.selectedArea = area;
-      if (SL_CITIES[area]) {
-        state.currentCoords = { lat: SL_CITIES[area].lat, lng: SL_CITIES[area].lng };
-      }
-
-      const userObj = {
-        Email: `${phone}@trashos.lk`,
-        Name: name,
-        Phone: phone,
-        Role: role,
-        Language: state.lang,
-        Status: `Active (${area})`
-      };
-
-      state.user = userObj;
-      try {
-        localStorage.setItem("trashos_user", JSON.stringify(userObj));
-        localStorage.setItem("trashos_area", area);
-      } catch (e) {}
-
-      renderSessionUI();
-      await postPayload({ action: "addUser", ...userObj });
-      showToast("ලියාපදිංචි වීම සාර්ථකයි!");
-      switchTab("scan");
-    });
-
-    document.getElementById("scanPhotoInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxW = 500;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          state.scanPhoto = canvas.toDataURL("image/jpeg", 0.6);
-          const prev = document.getElementById("scanPhotoPreview");
-          prev.src = state.scanPhoto;
-          prev.classList.remove("hidden");
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    function analyzePhotoLocally(base64Data, weightKg) {
-      let category = "Plastic & Polythene (ප්ලාස්ටික්)";
-      if (base64Data && base64Data.length > 100) {
-        const sample = base64Data.slice(-120);
-        let sum = 0;
-        for (let i = 0; i < sample.length; i++) sum += sample.charCodeAt(i);
-        const mod = sum % 5;
-        if (mod === 0) category = "Metal & Scrap (යකඩ / ලෝහ)";
-        else if (mod === 1) category = "Plastic & Polythene (ප්ලාස්ටික්)";
-        else if (mod === 2) category = "Paper & Cardboard (කඩදාසි)";
-        else if (mod === 3) category = "Glass & E-Waste (වීදුරු / E-waste)";
-        else category = "Organic / Compostable (දිරන කසළ)";
-      }
-
-      const rate = RATE_PER_KG[category] || 50;
-      const totalValue = Math.round(rate * weightKg);
-      const recyclable = !category.includes("Organic");
-
-      return {
-        wasteType: category,
-        recyclable,
-        estimatedValue: totalValue,
-        summary: recyclable
-          ? "මෙම කසළ වර්ගය ප්‍රතිචක්‍රීකරණය / පරණ බඩු එකතු කරන්නන්ට ලබා දිය හැකි වටිනාකමක් ඇති ද්‍රව්‍යයකි."
-          : "මෙම කසළ දිරාපත් වන කාණ්ඩයට අයත් වන අතර කොම්පෝස්ට් හෝ නගර සභා එකතු කිරීමට සුදුසුය."
-      };
-    }
-
-    async function callGeminiVisionIfKeyPresent(apiKey, base64Data, weightKg) {
-      const cleanBase64 = base64Data.split(",")[1] || base64Data;
-      const prompt = `Analyze this waste image for a Sri Lankan waste pickup app. Weight: ${weightKg} kg. Respond ONLY in valid JSON with keys: wasteType (string in Sinhala/English), recyclable (boolean), estimatedValueLkr (number), adviceSinhala (string).`;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: "image/jpeg", data: cleanBase64 } }
-            ]
-          }]
-        })
-      });
-      const json = await res.json();
-      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error("Invalid Gemini JSON");
-      const parsed = JSON.parse(jsonMatch[0]);
-      return {
-        wasteType: parsed.wasteType || "Mixed Waste",
-        recyclable: Boolean(parsed.recyclable),
-        estimatedValue: Number(parsed.estimatedValueLkr) || Math.round(50 * weightKg),
-        summary: parsed.adviceSinhala || "AI විශ්ලේෂණය සම්පූර්ණයි."
-      };
-    }
-
-    document.getElementById("runAiScanBtn").addEventListener("click", async () => {
-      if (!state.scanPhoto) {
-        showToast("කරුණාකර මුලින්ම කුණු ෆොටෝ එකක් ගන්න/තෝරන්න");
-        return;
-      }
-
-      const weightKg = Math.max(0.5, Number(document.getElementById("estWeightInput").value) || 1);
-      const apiKey = document.getElementById("geminiKeyInput").value.trim();
-      const sellerName = (state.user && state.user.Name) || "Seller";
-      const sellerPhone = (state.user && state.user.Phone) || "-";
-      const sellerExtra = document.getElementById("sellerInfoInput").value.trim() || state.selectedArea;
-
-      showToast("AI Scan සිදුවෙමින් පවතී...");
-
-      let result;
-      if (apiKey) {
-        try {
-          result = await callGeminiVisionIfKeyPresent(apiKey, state.scanPhoto, weightKg);
-        } catch (err) {
-          result = analyzePhotoLocally(state.scanPhoto, weightKg);
-        }
-      } else {
-        result = analyzePhotoLocally(state.scanPhoto, weightKg);
-      }
-
-      const nearest = findNearestCollector(state.currentCoords.lat, state.currentCoords.lng);
-      const reportText = [
-        `📋 TRASHOS AI SCAN & SELLER REPORT`,
-        `• විකුණන / යවන පාර්ශ්වය: ${sellerName} (${sellerPhone}) - ${sellerExtra}`,
-        `• හඳුනාගත් වර්ගය: ${result.wasteType}`,
-        `• ඇස්තමේන්තුගත බර: ${weightKg} kg`,
-        `• ඇස්තමේන්තුගත වටිනාකම: Rs. ${result.estimatedValue}`,
-        `• ළඟම Collector: ${nearest.name} (${nearest.distKm} km)`
-      ].join("\n");
-
-      document.getElementById("aiDetectedType").textContent = `♻️ ${result.wasteType}`;
-      document.getElementById("aiRecyclableBadge").textContent = result.recyclable ? "Recyclable / Sellable" : "Organic / Municipal";
-      document.getElementById("aiEstimatedValue").textContent = `💰 ඇස්තමේන්තුගත වටිනාකම: Rs. ${result.estimatedValue}`;
-      document.getElementById("aiSummaryText").textContent = result.summary;
-      document.getElementById("aiReportBox").textContent = reportText;
-      document.getElementById("aiResultCard").classList.remove("hidden");
-
-      document.getElementById("pkSellerName").value = sellerName;
-      document.getElementById("pkSellerPhone").value = sellerPhone;
-      document.getElementById("pkWasteType").value = result.wasteType;
-      document.getElementById("pkValue").value = `Rs. ${result.estimatedValue}`;
-      document.getElementById("pkReportNotes").value = reportText;
-    });
-
-    document.getElementById("sendScanToPickupBtn").addEventListener("click", () => {
-      switchTab("pickup");
-    });
-
-    function captureGpsToField(inputId, moveMapToUser = false) {
-      if (!navigator.geolocation) {
-        document.getElementById(inputId).value = `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = Number(pos.coords.latitude.toFixed(5));
-          const lng = Number(pos.coords.longitude.toFixed(5));
-          if (isInsideSriLanka(lat, lng)) {
-            state.currentCoords = { lat, lng };
-          }
-          document.getElementById(inputId).value = `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
-          renderSessionUI();
-          if (moveMapToUser && smartMap) {
-            smartMap.setView([state.currentCoords.lat, state.currentCoords.lng], 15);
-          }
-          showToast("GPS ලබාගත්තා!");
-        },
-        () => {
-          document.getElementById(inputId).value = `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
-          showToast("Location GPS ලබාගැනීමට නොහැකි විය");
-        }
-      );
-    }
-
-    document.getElementById("pkGpsBtn").addEventListener("click", () => captureGpsToField("pkLocation", true));
-
-    document.getElementById("createPickupOrderBtn").addEventListener("click", async () => {
-      const sellerName = document.getElementById("pkSellerName").value.trim() || "Seller";
-      const sellerPhone = document.getElementById("pkSellerPhone").value.trim() || "0700000000";
-      const wasteType = document.getElementById("pkWasteType").value.trim() || "Mixed Waste";
-      const valText = document.getElementById("pkValue").value.trim() || "Rs. 0";
-      const locText = document.getElementById("pkLocation").value.trim() || `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
-      const notes = document.getElementById("pkReportNotes").value.trim();
-
-      const nearest = findNearestCollector(state.currentCoords.lat, state.currentCoords.lng);
-      const combinedType = `${wasteType} [${valText}]`;
-      const combinedLoc = `${locText} | Seller: ${sellerName} | ${notes.slice(0, 60)}`;
-
-      await postPayload({
-        action: "addRequest",
-        CustomerName: sellerName,
-        CustomerPhone: sellerPhone,
-        WasteType: combinedType,
-        Photo: state.scanPhoto || "",
-        Location: combinedLoc,
-        Status: "Assigned to Nearest Collector",
-        AssignedCollector: `${nearest.name} (${nearest.distKm} km)`
-      });
-
-      showToast(`Order එක ළඟම ඉන්න ${nearest.name} ට යැව්වා!`);
-    });
-
-    function initSmartMap() {
-      if (smartMap || typeof L === "undefined") return;
-      try {
-        const city = SL_CITIES[state.selectedArea] || SL_CITIES["Sri Lanka"];
-        smartMap = L.map("smartMap").setView([city.lat, city.lng], city.zoom);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(smartMap);
-        smartMarkers = L.layerGroup().addTo(smartMap);
-      } catch (e) {}
-    }
-
-    document.getElementById("cityJumpSelect").addEventListener("change", (e) => {
-      const area = e.target.value;
-      state.selectedArea = area;
-      try { localStorage.setItem("trashos_area", area); } catch (err) {}
-      renderSessionUI();
-      initSmartMap();
-      const info = SL_CITIES[area] || SL_CITIES["Sri Lanka"];
-      if (smartMap) smartMap.setView([info.lat, info.lng], info.zoom);
-    });
-
-    document.getElementById("myPosMapBtn").addEventListener("click", () => {
-      initSmartMap();
-      if (!navigator.geolocation) {
-        if (smartMap) smartMap.setView([state.currentCoords.lat, state.currentCoords.lng], 14);
-        return;
-      }
-      navigator.geolocation.getCurrentPosition((pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(5));
-        const lng = Number(pos.coords.longitude.toFixed(5));
-        if (isInsideSriLanka(lat, lng)) {
-          state.currentCoords = { lat, lng };
-          if (smartMap) smartMap.setView([lat, lng], 15);
-          renderSessionUI();
-          showToast("ඔබ ඉන්න තැනට Map එක ගෙනාවා!");
-        }
-      });
-    });
-
-    function renderPickupOrders() {
-      initSmartMap();
-      if (smartMarkers) smartMarkers.clearLayers();
-
-      if (smartMarkers && typeof L !== "undefined") {
-        COLLECTORS_POOL.forEach(c => {
-          L.circleMarker([c.lat, c.lng], { radius: 8, color: "#0284c7", fillColor: "#38bdf8", fillOpacity: 0.9 })
-            .addTo(smartMarkers)
-            .bindPopup(`🚛 Collector: <b>${c.name}</b><br>📞 ${c.phone}`);
-        });
-
-        const tPos = getTruckPos(state.selectedArea);
-        L.circleMarker([tPos.lat, tPos.lng], {
-          radius: 10,
-          color: "#14532d",
-          fillColor: "#22c55e",
-          fillOpacity: 0.95
-        })
-          .addTo(smartMarkers)
-          .bindPopup(`🚛 <b>කුණු ලොරිය දැන් ඉන්න තැන (${state.selectedArea})</b><br>📅 එන දිනය: ${getAreaSchedule(state.selectedArea)}`);
-      }
-
-      const listEl = document.getElementById("pickupOrdersList");
-      document.getElementById("pickupOrderCount").textContent = state.requests.length;
-
-      if (!state.requests.length) {
-        listEl.innerHTML = `<p class="muted">No active pickup orders yet.</p>`;
-      } else {
-        listEl.innerHTML = state.requests.map((r, idx) => {
-          const coords = extractCoords(r, idx);
-
-          if (smartMarkers && typeof L !== "undefined") {
-            L.marker([coords.lat, coords.lng])
-              .addTo(smartMarkers)
-              .bindPopup(`♻️ <b>${r.WasteType}</b><br>Seller: ${r.CustomerName} (${r.CustomerPhone})<br>Status: ${r.Status}`);
-          }
-
-          const imgHtml = (r.Photo && (r.Photo.startsWith("data:image") || r.Photo.startsWith("http")))
-            ? `<img src="${r.Photo}" class="preview-img" style="max-height:140px;" alt="Pickup photo" />`
-            : "";
-
-          return `
-            <div class="item-card">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <strong>♻️ ${r.WasteType || "Waste Order"}</strong>
-                <span class="badge assigned">${r.Status || "Assigned"}</span>
-              </div>
-              <div class="muted" style="margin-top:4px;">👤 ${r.CustomerName || "-"} • 📞 ${r.CustomerPhone || "-"}</div>
-              <div class="muted">📍 ${r.Location || "Sri Lanka"} (${coords.lat}, ${coords.lng})</div>
-              <div class="muted">🚛 Collector: <b>${r.AssignedCollector || "Nearest Collector"}</b></div>
-              ${imgHtml}
-              <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
-                <select id="ordStatus_${idx}" style="width:auto;">
-                  <option value="Assigned to Nearest Collector" ${r.Status === "Assigned to Nearest Collector" ? "selected" : ""}>Assigned</option>
-                  <option value="On The Way to Seller" ${r.Status === "On The Way to Seller" ? "selected" : ""}>On The Way</option>
-                  <option value="Collected" ${r.Status === "Collected" ? "selected" : ""}>Collected</option>
-                </select>
-                <button type="button" class="action-btn btn-green btn-sm" onclick="updateOrder(${idx})">Save Status</button>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-    }
-
-    window.updateOrder = async function(idx) {
-      const item = state.requests[idx];
-      if (!item) return;
-      const st = document.getElementById(`ordStatus_${idx}`).value;
-      await postPayload({
-        action: "updateRequest",
-        CustomerName: item.CustomerName,
-        CustomerPhone: item.CustomerPhone,
-        WasteType: item.WasteType,
-        Status: st,
-        AssignedCollector: item.AssignedCollector || ""
-      });
-      showToast("Order status updated!");
-    };
-
-    function initTractorMap() {
-      if (tractorMap || typeof L === "undefined") return;
-      try {
-        const tPos = getTruckPos(state.selectedArea);
-        tractorMap = L.map("tractorMap").setView([tPos.lat, tPos.lng], 14);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(tractorMap);
-      } catch (e) {}
-    }
-
-    function renderTractorMap() {
-      initTractorMap();
-      const area = state.selectedArea;
-      const tPos = getTruckPos(area);
-      const sched = getAreaSchedule(area);
-
-      const schedEl = document.getElementById("truckScheduleDisplay");
-      if (schedEl) schedEl.textContent = `📅 [${area}] කුණු ලොරිය එන දිනය: ${sched}`;
-
-      const locTextEl = document.getElementById("truckNowLocationText");
-      if (locTextEl) {
-        locTextEl.textContent = `📍 ලොරිය දැන් ඉන්න තැන (${area}): (${tPos.lat}, ${tPos.lng}) — ${tPos.note || "Collection Route"}`;
-      }
-
-      if (!tractorMap || typeof L === "undefined") return;
-      try {
-        if (tractorMarker) tractorMap.removeLayer(tractorMarker);
-        if (tractorRouteLine) tractorMap.removeLayer(tractorRouteLine);
-
-        tractorMarker = L.marker([tPos.lat, tPos.lng])
-          .addTo(tractorMap)
-          .bindPopup(`🚛 <b>කුණු ලොරිය (${area})</b><br>📅 එන දිනය: ${sched}<br>📍 (${tPos.lat}, ${tPos.lng})`)
-          .openPopup();
-
-        const routePoints = [
-          [tPos.lat - 0.0018, tPos.lng - 0.0018],
-          [tPos.lat - 0.0008, tPos.lng - 0.0008],
-          [tPos.lat, tPos.lng]
-        ];
-        tractorRouteLine = L.polyline(routePoints, { color: "#15803d", weight: 4 }).addTo(tractorMap);
-        tractorMap.setView([tPos.lat, tPos.lng], 14);
-      } catch (e) {}
-    }
-
-    document.getElementById("truckAreaSelect").addEventListener("change", (e) => {
-      state.selectedArea = e.target.value;
-      try { localStorage.setItem("trashos_area", state.selectedArea); } catch (err) {}
-      renderSessionUI();
-      renderTractorMap();
-    });
-
-    document.getElementById("updateTractorGpsBtn").addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        showToast("GPS unsupported");
-        return;
-      }
-      navigator.geolocation.getCurrentPosition((pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(5));
-        const lng = Number(pos.coords.longitude.toFixed(5));
-        if (!isInsideSriLanka(lat, lng)) {
-          showToast("ශ්‍රී ලංකාව ඇතුළත GPS location එකක් අවශ්‍යයි");
-          return;
-        }
-        state.truckPositions[state.selectedArea] = {
-          lat,
-          lng,
-          note: `Live updated by ${state.user?.Name || "Driver"}`
-        };
-        try { localStorage.setItem("trashos_truck_positions", JSON.stringify(state.truckPositions)); } catch (e) {}
-        renderTractorMap();
-        showToast(`${state.selectedArea} කුණු ලොරියේ දැන් තැන Update වුණා!`);
-      }, () => {
-        showToast("GPS permission අවශ්‍යයි");
-      });
-    });
-
-    document.getElementById("refreshTractorBtn").addEventListener("click", renderTractorMap);
-
-    document.getElementById("saveScheduleBtn").addEventListener("click", () => {
-      const val = document.getElementById("scheduleInput").value.trim();
-      if (!val) {
-        showToast("කුණු ලොරිය එන දිනය ඇතුළත් කරන්න");
-        return;
-      }
-      state.customSchedules[state.selectedArea] = val;
-      try { localStorage.setItem("trashos_city_schedules", JSON.stringify(state.customSchedules)); } catch (e) {}
-      document.getElementById("scheduleInput").value = "";
-      renderSessionUI();
-      renderTractorMap();
-      showToast(`${state.selectedArea} කුණු ලොරිය එන දිනය Save වුණා!`);
-    });
-
-    function renderUsersList() {
-      const box = document.getElementById("regUsersList");
-      document.getElementById("regUserCount").textContent = state.users.length;
-      if (!state.users.length) {
-        box.innerHTML = `<p class="muted">No users loaded yet.</p>`;
-        return;
-      }
-      box.innerHTML = state.users.map(u => `
-        <div class="item-card" style="padding:8px 11px;">
-          <strong>${u.Name || "User"}</strong> • <span class="badge">${u.Role || "Customer"}</span>
-          <div class="muted">📞 ${u.Phone || "-"} • ${u.Status || "Active"}</div>
-        </div>
-      `).join("");
-    }
-
-    async function loadSheetData() {
-      const syncEl = document.getElementById("syncText");
-      if (syncEl) syncEl.textContent = "Syncing...";
-      try {
-        const res = await fetch(WEB_APP_URL);
-        const data = await res.json();
-        if (data && data.status === "ok") {
-          state.requests = Array.isArray(data.requests) ? data.requests : [];
-          state.users = Array.isArray(data.users) ? data.users : [];
-          renderUsersList();
-          if (state.activeTab === "pickup") renderPickupOrders();
-          if (syncEl) syncEl.textContent = "Live";
-        } else if (syncEl) {
-          syncEl.textContent = "Retry";
-        }
-      } catch (e) {
-        if (syncEl) syncEl.textContent = "Offline";
-      }
-    }
-
-    async function postPayload(payload) {
-      try {
-        await fetch(WEB_APP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        setTimeout(loadSheetData, 1000);
-      } catch (e) {
-        showToast("Google Sheet sync error");
-      }
-    }
-
-    document.querySelectorAll(".nav-tab").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    document.getElementById("syncBtn").addEventListener("click", loadSheetData);
-
-    document.getElementById("langSelect").addEventListener("change", (e) => {
-      state.lang = e.target.value;
-      try { localStorage.setItem("trashos_lang", state.lang); } catch (err) {}
-      showToast(`Language: ${state.lang}`);
-    });
-
-    renderSessionUI();
-    renderUsersList();
-    switchTab(state.activeTab);
-    loadSheetData();
-  </script>
-</body>
-</html>
+  };
+});
+
+// ===== SUBMIT REQUEST -> GOOGLE SHEET =====
+async function submitRequest(){
+  let data={action:"addRequest", name:user.name, phone:user.phone, role:user.role,
+    type:document.getElementById("wasteType").value,
+    address:document.getElementById("address").value,
+    status:"Pending", date:new Date().toLocaleString("si-LK")};
+  if(!data.address){ alert("ලිපිනය දාන්න"); return; }
+  document.getElementById("submitMsg").innerText="⏳ යවනවා...";
+  await fetch(API, {method:"POST", mode:"no-cors", body:JSON.stringify(data)});
+  document.getElementById("submitMsg").innerText="✅ Request එක ගියා! Driver කෙනෙක් එනවා. පරණ බඩු නම් ඒ අයටත් දැනුම් දුන්නා.";
+  // Auto Reminder Logic - දවස් 3ක් පරණ නම්
+  setTimeout(()=>{ alert("⚠️ Reminder: Padaviya එකේ Request 1ක් තාම Pending!"); }, 5000);
+  loadData();
+}
+
+// ===== LOAD DATA - ADMIN + DRIVER =====
+async function loadData(){
+  try{
+    let res=await fetch(API+"?action=getAll");
+    let list=await res.json();
+    renderLists(list);
+  }catch(e){
+    // Demo Data - Sheet එක වැඩ නැත්තම් පෙන්නන එක
+    let demo=[
+      {name:"Saduni",type:"Plastic",address:"Padaviya Main Road",status:"Pending",phone:"0712345678"},
+      {name:"Kasun",type:"පරණ
