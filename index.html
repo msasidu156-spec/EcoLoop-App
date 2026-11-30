@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrashOS Smart — AI Scan, Pickup & Tractor GPS</title>
+  <title>TrashOS Sri Lanka — AI Scan, Pickup & Garbage Truck</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -13,6 +13,7 @@
       --primary-dark: #14532d;
       --primary-light: #dcfce7;
       --blue: #0284c7;
+      --amber: #d97706;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -35,7 +36,7 @@
       box-shadow: 0 3px 12px rgba(0,0,0,0.14);
     }
 
-    .brand { font-weight: 800; font-size: 1.08rem; }
+    .brand { font-weight: 800; font-size: 1.05rem; }
     .h-right { display: flex; align-items: center; gap: 8px; }
 
     .pill-btn {
@@ -102,6 +103,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
@@ -129,8 +131,9 @@
 
     .btn-green { background: var(--primary); color: #fff; }
     .btn-blue { background: var(--blue); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
     .btn-full { width: 100%; }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+    .btn-sm { padding: 7px 11px; font-size: 0.78rem; }
 
     .preview-img {
       width: 100%;
@@ -170,6 +173,21 @@
       white-space: pre-line;
     }
 
+    .schedule-banner {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .schedule-highlight {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 4px;
+    }
+
     .item-card {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -190,7 +208,7 @@
     .badge.assigned { background: #e0f2fe; color: #075985; }
 
     #smartMap, #tractorMap {
-      height: 270px;
+      height: 300px;
       width: 100%;
       border-radius: 12px;
       border: 1px solid var(--border);
@@ -217,7 +235,7 @@
 </head>
 <body>
   <header>
-    <div class="brand">♻️ TrashOS Smart</div>
+    <div class="brand">🇱🇰 TrashOS Sri Lanka</div>
     <div class="h-right">
       <button type="button" class="pill-btn" id="syncBtn">🔄 <span id="syncText">Live</span></button>
       <select class="lang-sel" id="langSelect">
@@ -233,14 +251,14 @@
       <button type="button" class="nav-tab active" data-tab="reg">1. Register</button>
       <button type="button" class="nav-tab" data-tab="scan">2. AI Scan</button>
       <button type="button" class="nav-tab" data-tab="pickup">3. Pickup Map</button>
-      <button type="button" class="nav-tab" data-tab="tractor">4. Tractor GPS</button>
+      <button type="button" class="nav-tab" data-tab="tractor">4. Truck GPS</button>
     </div>
 
     <!-- TAB 1: REGISTRATION -->
     <section id="tab-reg">
       <div class="card">
         <div class="card-title">
-          <span>📝 පරිශීලක ලියාපදිංචිය (Registration)</span>
+          <span>📝 පරිශීලක ලියාපදිංචිය (All-Island Sri Lanka)</span>
           <span class="badge" id="sessionBadge">Guest</span>
         </div>
 
@@ -258,13 +276,24 @@
             <select id="regRole">
               <option value="Customer">Customer (කුණු දෙන / විකුණන පාර්ශ්වය)</option>
               <option value="Collector">Scrap Collector (පරණ බඩු / කසළ එකතු කරන්නා)</option>
-              <option value="Driver">Municipal Tractor Driver (නගර සභා ට්‍රැක්ටර් රියදුරු)</option>
+              <option value="Driver">Municipal Truck Driver (නගර සභා කුණු ලොරි රියදුරු)</option>
               <option value="PHI">PHI (මහජන සෞඛ්‍ය පරීක්ෂක)</option>
             </select>
           </div>
           <div class="field">
-            <label>ප්‍රදේශය / ලිපිනය (Area / Address)</label>
-            <input type="text" id="regArea" placeholder="Padaviya Town" />
+            <label>නගරය / ප්‍රදේශය (City / Area)</label>
+            <select id="regArea">
+              <option value="Padaviya">Padaviya (පදවිය)</option>
+              <option value="Anuradhapura">Anuradhapura (අනුරාධපුර)</option>
+              <option value="Colombo">Colombo (කොළඹ)</option>
+              <option value="Kandy">Kandy (මහනුවර)</option>
+              <option value="Galle">Galle (ගාල්ල)</option>
+              <option value="Jaffna">Jaffna (යාපනය)</option>
+              <option value="Kurunegala">Kurunegala (කුරුණෑගල)</option>
+              <option value="Ratnapura">Ratnapura (රත්නපුර)</option>
+              <option value="Matara">Matara (මාතර)</option>
+              <option value="Trincomalee">Trincomalee (ත්‍රිකුණාමලය)</option>
+            </select>
           </div>
         </div>
 
@@ -287,7 +316,7 @@
       <div class="card">
         <div class="card-title">
           <span>🤖 AI කසළ ස්කෑන් & වටිනාකම් තක්සේරුව</span>
-          <span class="badge">No Key Needed</span>
+          <span class="badge">AI + Report</span>
         </div>
 
         <div class="field">
@@ -303,7 +332,7 @@
           </div>
           <div class="field">
             <label>විකුණන / යවන පුද්ගලයාගේ විස්තර (Seller / Sender Details)</label>
-            <input type="text" id="sellerInfoInput" placeholder="නම, දුරකථන, ලිපිනය" />
+            <input type="text" id="sellerInfoInput" placeholder="නම, දුරකථන, ලිපිනය / නගරය" />
           </div>
         </div>
 
@@ -333,7 +362,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: UBER-STYLE NEAREST COLLECTOR + SMART PICKUP MAP -->
+    <!-- TAB 3: UBER-STYLE NEAREST COLLECTOR + ALL-ISLAND SMART PICKUP MAP -->
     <section id="tab-pickup" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -363,7 +392,7 @@
         <div class="field">
           <label>ස්ථානය / GPS Coordinates (Pickup Location)</label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="pkLocation" placeholder="Padaviya (8.8167, 80.7667)" style="flex:1;" />
+            <input type="text" id="pkLocation" placeholder="GPS: 7.8731, 80.7718" style="flex:1;" />
             <button type="button" class="action-btn btn-green btn-sm" id="pkGpsBtn">📍 GPS</button>
           </div>
         </div>
@@ -380,7 +409,20 @@
 
       <div class="card">
         <div class="card-title">
-          <span>🗺️ Smart Pickup Map (කසළ තියෙන තැන් & Collectors)</span>
+          <span>🗺️ All-Island Smart Pickup Map (ලංකාවේ කසළ & Collectors)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <select id="cityJumpSelect" style="width:auto; padding:6px 10px; font-size:0.8rem;">
+              <option value="Sri Lanka">🇱🇰 මුළු ලංකාව (All Sri Lanka)</option>
+              <option value="Padaviya">පදවිය (Padaviya)</option>
+              <option value="Colombo">කොළඹ (Colombo)</option>
+              <option value="Kandy">මහනුවර (Kandy)</option>
+              <option value="Galle">ගාල්ල (Galle)</option>
+              <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
+              <option value="Jaffna">යාපනය (Jaffna)</option>
+              <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
+            </select>
+            <button type="button" class="action-btn btn-blue btn-sm" id="myPosMapBtn">📍 මගේ තැන</button>
+          </div>
         </div>
         <div id="smartMap"></div>
       </div>
@@ -394,27 +436,58 @@
       </div>
     </section>
 
-    <!-- TAB 4: MUNICIPAL TRACTOR LIVE GPS -->
+    <!-- TAB 4: ALL-ISLAND MUNICIPAL GARBAGE TRUCK SCHEDULE + LIVE GPS -->
     <section id="tab-tractor" class="hidden">
       <div class="card">
         <div class="card-title">
-          <span>🚜 නගර සභා කුණු ට්‍රැක්ටරේ Live GPS සිතියම</span>
-          <span class="badge assigned" id="tractorLiveStatus">Active Route</span>
+          <span>🚛 නගර සභා කුණු ලොරිය එන දිනය & දැන් තියෙන තැන (All Sri Lanka)</span>
+          <span class="badge assigned" id="truckLiveBadge">Live GPS Active</span>
         </div>
 
-        <p class="muted" id="tractorInfoText" style="margin-bottom:10px;">
-          අද දවසේ කුණු එකතු කරන ට්‍රැක්ටරේ වත්මන් GPS ස්ථානය සහ ගමන් මාර්ගය.
-        </p>
+        <div class="field">
+          <label>ප්‍රදේශය / නගරය තෝරන්න (Select Area / Municipality)</label>
+          <select id="truckAreaSelect">
+            <option value="Padaviya">පදවිය (Padaviya)</option>
+            <option value="Colombo">කොළඹ (Colombo)</option>
+            <option value="Kandy">මහනුවර (Kandy)</option>
+            <option value="Galle">ගාල්ල (Galle)</option>
+            <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
+            <option value="Jaffna">යාපනය (Jaffna)</option>
+            <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
+            <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
+          </select>
+        </div>
+
+        <div class="schedule-banner">
+          <div class="schedule-highlight" id="truckScheduleDisplay">
+            📅 කුණු ලොරිය එන දිනය: Loading...
+          </div>
+          <div class="muted" id="truckNowLocationText">
+            📍 ලොරිය දැන් ඉන්න තැන: Loading...
+          </div>
+        </div>
 
         <div id="tractorMap"></div>
 
         <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="action-btn btn-blue btn-sm" id="updateTractorGpsBtn">
-            📡 මගේ දැන් GPS එක ට්‍රැක්ටරේ Location ලෙස Update කරන්න
+            📡 ලොරියේ දැන් GPS Location එක Update කරන්න
           </button>
           <button type="button" class="action-btn btn-green btn-sm" id="refreshTractorBtn">
-            🔄 ට්‍රැක්ටර් GPS Refresh
+            🔄 ලොරියේ තැන Refresh කරන්න
           </button>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="field">
+            <label>මේ ප්‍රදේශයට කුණු ලොරිය එන දිනය වෙනස් කරන්න</label>
+            <input type="text" id="scheduleInput" placeholder="උදා: සඳුදා සහ බ්‍රහස්පතින්දා පෙ.ව. 7.30" />
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="button" class="action-btn btn-amber" id="saveScheduleBtn">
+              💾 එන දිනය Save කරන්න
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -426,6 +499,21 @@
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj-U6A-HXQFnMOqxsD9bJoiQkdbTB7D-jiq0YnBLuI67RXj1p4xg/exec";
 
+    // Major Sri Lankan cities & default municipal garbage truck schedules
+    const SL_CITIES = {
+      "Sri Lanka": { lat: 7.8731, lng: 80.7718, zoom: 7, schedule: "පළාත් පාලන ආයතන කාලසටහන අනුව — දිරන / නොදිරන කසළ වෙන් කර තබන්න" },
+      "Padaviya": { lat: 8.8167, lng: 80.7667, zoom: 14, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30 - 10.30) — දිරන / නොදිරන" },
+      "Anuradhapura": { lat: 8.3114, lng: 80.4037, zoom: 13, schedule: "සඳුදා, බදාදා, සිකුරාදා (පෙ.ව. 7.00 - 11.00)" },
+      "Colombo": { lat: 6.9271, lng: 79.8612, zoom: 13, schedule: "දිනපතා (උදේ / රාත්‍රී මුර) — කොළ / තැඹිලි / නිල් වර්ගීකරණය" },
+      "Kandy": { lat: 7.2906, lng: 80.6337, zoom: 13, schedule: "අඟහරුවාදා සහ සෙනසුරාදා (පෙ.ව. 7.30 - 10.30)" },
+      "Galle": { lat: 6.0535, lng: 80.2210, zoom: 13, schedule: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 8.00 - 11.00)" },
+      "Jaffna": { lat: 9.6615, lng: 80.0255, zoom: 13, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30 - 10.30)" },
+      "Kurunegala": { lat: 7.4863, lng: 80.3623, zoom: 13, schedule: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30 - 10.30)" },
+      "Ratnapura": { lat: 6.6828, lng: 80.3992, zoom: 13, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 8.00 - 11.00)" },
+      "Matara": { lat: 5.9549, lng: 80.5550, zoom: 13, schedule: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30 - 10.30)" },
+      "Trincomalee": { lat: 8.5874, lng: 81.2152, zoom: 13, schedule: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 7.30 - 10.30)" }
+    };
+
     const RATE_PER_KG = {
       "Metal & Scrap (යකඩ / ලෝහ)": 140,
       "Plastic & Polythene (ප්ලාස්ටික්)": 85,
@@ -435,9 +523,11 @@
     };
 
     const COLLECTORS_POOL = [
-      { name: "Kasun Perera (Padaviya Center)", lat: 8.8185, lng: 80.7685, phone: "0712345678" },
-      { name: "Nimal Silva (Parakramapura)", lat: 8.8120, lng: 80.7620, phone: "0778899112" },
-      { name: "Ruwan Kumara (Uhana Junction)", lat: 8.8225, lng: 80.7730, phone: "0765544332" }
+      { name: "Padaviya Scrap Hub", lat: 8.8175, lng: 80.7675, phone: "0712345678" },
+      { name: "Anuradhapura Eco Collector", lat: 8.3130, lng: 80.4050, phone: "0778899112" },
+      { name: "Colombo Metro Recycler", lat: 6.9290, lng: 79.8630, phone: "0765544332" },
+      { name: "Kandy Green Pickup", lat: 7.2920, lng: 80.6350, phone: "0751122334" },
+      { name: "Galle Coastal Scrap", lat: 6.0550, lng: 80.2225, phone: "0709988776" }
     ];
 
     function safeJsonParse(str, fallback) {
@@ -452,10 +542,17 @@
       users: [],
       scanPhoto: "",
       currentCoords: { lat: 8.8167, lng: 80.7667 },
-      tractorCoords: safeJsonParse(localStorage.getItem("trashos_tractor_gps"), {
-        lat: 8.8174,
-        lng: 80.7678,
-        note: "Padaviya Main Road Collection"
+      selectedArea: localStorage.getItem("trashos_area") || "Padaviya",
+      customSchedules: safeJsonParse(localStorage.getItem("trashos_city_schedules"), {}),
+      truckPositions: safeJsonParse(localStorage.getItem("trashos_truck_positions"), {
+        Padaviya: { lat: 8.8167, lng: 80.7667, note: "Padaviya Town Route" },
+        Colombo: { lat: 6.9271, lng: 79.8612, note: "Colombo Municipal Route" },
+        Kandy: { lat: 7.2906, lng: 80.6337, note: "Kandy City Route" },
+        Galle: { lat: 6.0535, lng: 80.2210, note: "Galle Fort / Town Route" },
+        Anuradhapura: { lat: 8.3114, lng: 80.4037, note: "Anuradhapura New Town Route" },
+        Jaffna: { lat: 9.6615, lng: 80.0255, note: "Jaffna Municipal Route" },
+        Kurunegala: { lat: 7.4863, lng: 80.3623, note: "Kurunegala Town Route" },
+        Ratnapura: { lat: 6.6828, lng: 80.3992, note: "Ratnapura Town Route" }
       })
     };
 
@@ -470,6 +567,51 @@
       window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3000);
     }
 
+    function isInsideSriLanka(lat, lng) {
+      return Number.isFinite(lat) && Number.isFinite(lng) &&
+        lat >= 5.75 && lat <= 9.95 && lng >= 79.5 && lng <= 82.0;
+    }
+
+    function getAreaSchedule(area) {
+      if (state.customSchedules && state.customSchedules[area]) {
+        return state.customSchedules[area];
+      }
+      return (SL_CITIES[area] && SL_CITIES[area].schedule) || SL_CITIES["Sri Lanka"].schedule;
+    }
+
+    function getTruckPos(area) {
+      if (state.truckPositions && state.truckPositions[area]) {
+        return state.truckPositions[area];
+      }
+      const city = SL_CITIES[area] || SL_CITIES["Padaviya"];
+      return { lat: city.lat, lng: city.lng, note: `${area} Collection Route` };
+    }
+
+    function extractCoords(req, fallbackIndex = 0) {
+      const text = String(req?.Location || "");
+      const matches = text.match(/(\d+\.\d+)\s*,\s*(\d+\.\d+)/);
+      if (matches) {
+        const lat = Number(matches[1]);
+        const lng = Number(matches[2]);
+        if (isInsideSriLanka(lat, lng)) {
+          return { lat, lng };
+        }
+      }
+      const base = SL_CITIES[state.selectedArea] || SL_CITIES["Padaviya"];
+      const offsets = [
+        [0.0012, 0.0010],
+        [-0.0015, 0.0014],
+        [0.0018, -0.0012],
+        [-0.0010, -0.0016],
+        [0.0020, 0.0007]
+      ];
+      const off = offsets[fallbackIndex % offsets.length];
+      return {
+        lat: Number((base.lat + off[0]).toFixed(5)),
+        lng: Number((base.lng + off[1]).toFixed(5))
+      };
+    }
+
     function distanceKm(a, b, c, d) {
       const toRad = x => (x * Math.PI) / 180;
       const R = 6371;
@@ -480,13 +622,13 @@
     }
 
     function findNearestCollector(lat, lng) {
-      let best = { ...COLLECTORS_POOL[0], distKm: "0.25" };
+      let best = { ...COLLECTORS_POOL[0], distKm: "0.2" };
       let minDist = Infinity;
       COLLECTORS_POOL.forEach(c => {
         const dist = distanceKm(lat, lng, c.lat, c.lng);
         if (dist < minDist) {
           minDist = dist;
-          best = { ...c, distKm: dist.toFixed(2) };
+          best = { ...c, distKm: dist.toFixed(1) };
         }
       });
       return best;
@@ -532,20 +674,33 @@
         }
       }
 
+      const areaSel = document.getElementById("truckAreaSelect");
+      if (areaSel) areaSel.value = state.selectedArea;
+
       const nearest = findNearestCollector(state.currentCoords.lat, state.currentCoords.lng);
       const tag = document.getElementById("nearestCollectorTag");
       if (tag) tag.textContent = `Nearest: ${nearest.name.split(" ")[0]} (${nearest.distKm} km)`;
+
+      const schedEl = document.getElementById("truckScheduleDisplay");
+      if (schedEl) {
+        schedEl.textContent = `📅 [${state.selectedArea}] කුණු ලොරිය එන දිනය: ${getAreaSchedule(state.selectedArea)}`;
+      }
     }
 
     document.getElementById("regSubmitBtn").addEventListener("click", async () => {
       const name = document.getElementById("regName").value.trim();
       const phone = document.getElementById("regPhone").value.trim();
       const role = document.getElementById("regRole").value;
-      const area = document.getElementById("regArea").value.trim() || "Padaviya";
+      const area = document.getElementById("regArea").value || "Padaviya";
 
       if (!name || !phone) {
         showToast("නම සහ දුරකථන අංකය ඇතුළත් කරන්න");
         return;
+      }
+
+      state.selectedArea = area;
+      if (SL_CITIES[area]) {
+        state.currentCoords = { lat: SL_CITIES[area].lat, lng: SL_CITIES[area].lng };
       }
 
       const userObj = {
@@ -558,9 +713,12 @@
       };
 
       state.user = userObj;
-      try { localStorage.setItem("trashos_user", JSON.stringify(userObj)); } catch (e) {}
-      renderSessionUI();
+      try {
+        localStorage.setItem("trashos_user", JSON.stringify(userObj));
+        localStorage.setItem("trashos_area", area);
+      } catch (e) {}
 
+      renderSessionUI();
       await postPayload({ action: "addUser", ...userObj });
       showToast("ලියාපදිංචි වීම සාර්ථකයි!");
       switchTab("scan");
@@ -657,7 +815,7 @@
       const apiKey = document.getElementById("geminiKeyInput").value.trim();
       const sellerName = (state.user && state.user.Name) || "Seller";
       const sellerPhone = (state.user && state.user.Phone) || "-";
-      const sellerExtra = document.getElementById("sellerInfoInput").value.trim() || "Padaviya";
+      const sellerExtra = document.getElementById("sellerInfoInput").value.trim() || state.selectedArea;
 
       showToast("AI Scan සිදුවෙමින් පවතී...");
 
@@ -700,36 +858,40 @@
       switchTab("pickup");
     });
 
-    function captureGpsToField(inputId) {
+    function captureGpsToField(inputId, moveMapToUser = false) {
       if (!navigator.geolocation) {
-        document.getElementById(inputId).value = `${state.currentCoords.lat}, ${state.currentCoords.lng}`;
+        document.getElementById(inputId).value = `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
         return;
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          state.currentCoords = {
-            lat: Number(pos.coords.latitude.toFixed(5)),
-            lng: Number(pos.coords.longitude.toFixed(5))
-          };
-          document.getElementById(inputId).value = `${state.currentCoords.lat}, ${state.currentCoords.lng}`;
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lng = Number(pos.coords.longitude.toFixed(5));
+          if (isInsideSriLanka(lat, lng)) {
+            state.currentCoords = { lat, lng };
+          }
+          document.getElementById(inputId).value = `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
           renderSessionUI();
+          if (moveMapToUser && smartMap) {
+            smartMap.setView([state.currentCoords.lat, state.currentCoords.lng], 15);
+          }
           showToast("GPS ලබාගත්තා!");
         },
         () => {
-          document.getElementById(inputId).value = `${state.currentCoords.lat}, ${state.currentCoords.lng}`;
-          showToast("Padaviya GPS භාවිතා වේ");
+          document.getElementById(inputId).value = `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
+          showToast("Location GPS ලබාගැනීමට නොහැකි විය");
         }
       );
     }
 
-    document.getElementById("pkGpsBtn").addEventListener("click", () => captureGpsToField("pkLocation"));
+    document.getElementById("pkGpsBtn").addEventListener("click", () => captureGpsToField("pkLocation", true));
 
     document.getElementById("createPickupOrderBtn").addEventListener("click", async () => {
       const sellerName = document.getElementById("pkSellerName").value.trim() || "Seller";
       const sellerPhone = document.getElementById("pkSellerPhone").value.trim() || "0700000000";
       const wasteType = document.getElementById("pkWasteType").value.trim() || "Mixed Waste";
       const valText = document.getElementById("pkValue").value.trim() || "Rs. 0";
-      const locText = document.getElementById("pkLocation").value.trim() || `${state.currentCoords.lat}, ${state.currentCoords.lng}`;
+      const locText = document.getElementById("pkLocation").value.trim() || `GPS: ${state.currentCoords.lat}, ${state.currentCoords.lng}`;
       const notes = document.getElementById("pkReportNotes").value.trim();
 
       const nearest = findNearestCollector(state.currentCoords.lat, state.currentCoords.lng);
@@ -753,24 +915,61 @@
     function initSmartMap() {
       if (smartMap || typeof L === "undefined") return;
       try {
-        smartMap = L.map("smartMap").setView([state.currentCoords.lat, state.currentCoords.lng], 13);
+        const city = SL_CITIES[state.selectedArea] || SL_CITIES["Sri Lanka"];
+        smartMap = L.map("smartMap").setView([city.lat, city.lng], city.zoom);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(smartMap);
         smartMarkers = L.layerGroup().addTo(smartMap);
       } catch (e) {}
     }
 
+    document.getElementById("cityJumpSelect").addEventListener("change", (e) => {
+      const area = e.target.value;
+      state.selectedArea = area;
+      try { localStorage.setItem("trashos_area", area); } catch (err) {}
+      renderSessionUI();
+      initSmartMap();
+      const info = SL_CITIES[area] || SL_CITIES["Sri Lanka"];
+      if (smartMap) smartMap.setView([info.lat, info.lng], info.zoom);
+    });
+
+    document.getElementById("myPosMapBtn").addEventListener("click", () => {
+      initSmartMap();
+      if (!navigator.geolocation) {
+        if (smartMap) smartMap.setView([state.currentCoords.lat, state.currentCoords.lng], 14);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        if (isInsideSriLanka(lat, lng)) {
+          state.currentCoords = { lat, lng };
+          if (smartMap) smartMap.setView([lat, lng], 15);
+          renderSessionUI();
+          showToast("ඔබ ඉන්න තැනට Map එක ගෙනාවා!");
+        }
+      });
+    });
+
     function renderPickupOrders() {
       initSmartMap();
       if (smartMarkers) smartMarkers.clearLayers();
-      const bounds = [];
 
       if (smartMarkers && typeof L !== "undefined") {
         COLLECTORS_POOL.forEach(c => {
-          bounds.push([c.lat, c.lng]);
           L.circleMarker([c.lat, c.lng], { radius: 8, color: "#0284c7", fillColor: "#38bdf8", fillOpacity: 0.9 })
             .addTo(smartMarkers)
             .bindPopup(`🚛 Collector: <b>${c.name}</b><br>📞 ${c.phone}`);
         });
+
+        const tPos = getTruckPos(state.selectedArea);
+        L.circleMarker([tPos.lat, tPos.lng], {
+          radius: 10,
+          color: "#14532d",
+          fillColor: "#22c55e",
+          fillOpacity: 0.95
+        })
+          .addTo(smartMarkers)
+          .bindPopup(`🚛 <b>කුණු ලොරිය දැන් ඉන්න තැන (${state.selectedArea})</b><br>📅 එන දිනය: ${getAreaSchedule(state.selectedArea)}`);
       }
 
       const listEl = document.getElementById("pickupOrdersList");
@@ -780,12 +979,10 @@
         listEl.innerHTML = `<p class="muted">No active pickup orders yet.</p>`;
       } else {
         listEl.innerHTML = state.requests.map((r, idx) => {
-          const lat = Number(r.lat) || 8.8167;
-          const lng = Number(r.lng) || 80.7667;
-          bounds.push([lat, lng]);
+          const coords = extractCoords(r, idx);
 
           if (smartMarkers && typeof L !== "undefined") {
-            L.marker([lat, lng])
+            L.marker([coords.lat, coords.lng])
               .addTo(smartMarkers)
               .bindPopup(`♻️ <b>${r.WasteType}</b><br>Seller: ${r.CustomerName} (${r.CustomerPhone})<br>Status: ${r.Status}`);
           }
@@ -801,7 +998,7 @@
                 <span class="badge assigned">${r.Status || "Assigned"}</span>
               </div>
               <div class="muted" style="margin-top:4px;">👤 ${r.CustomerName || "-"} • 📞 ${r.CustomerPhone || "-"}</div>
-              <div class="muted">📍 ${r.Location || "Padaviya"}</div>
+              <div class="muted">📍 ${r.Location || "Sri Lanka"} (${coords.lat}, ${coords.lng})</div>
               <div class="muted">🚛 Collector: <b>${r.AssignedCollector || "Nearest Collector"}</b></div>
               ${imgHtml}
               <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
@@ -815,10 +1012,6 @@
             </div>
           `;
         }).join("");
-      }
-
-      if (smartMap && bounds.length) {
-        try { smartMap.fitBounds(bounds, { padding: [25, 25], maxZoom: 15 }); } catch (e) {}
       }
     }
 
@@ -840,36 +1033,52 @@
     function initTractorMap() {
       if (tractorMap || typeof L === "undefined") return;
       try {
-        tractorMap = L.map("tractorMap").setView([state.tractorCoords.lat, state.tractorCoords.lng], 14);
+        const tPos = getTruckPos(state.selectedArea);
+        tractorMap = L.map("tractorMap").setView([tPos.lat, tPos.lng], 14);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(tractorMap);
       } catch (e) {}
     }
 
     function renderTractorMap() {
       initTractorMap();
-      const { lat, lng, note } = state.tractorCoords;
-      document.getElementById("tractorInfoText").textContent =
-        `අද ට්‍රැක්ටරේ GPS ස්ථානය: (${lat}, ${lng}) — ${note || "Padaviya Collection Route"}`;
+      const area = state.selectedArea;
+      const tPos = getTruckPos(area);
+      const sched = getAreaSchedule(area);
+
+      const schedEl = document.getElementById("truckScheduleDisplay");
+      if (schedEl) schedEl.textContent = `📅 [${area}] කුණු ලොරිය එන දිනය: ${sched}`;
+
+      const locTextEl = document.getElementById("truckNowLocationText");
+      if (locTextEl) {
+        locTextEl.textContent = `📍 ලොරිය දැන් ඉන්න තැන (${area}): (${tPos.lat}, ${tPos.lng}) — ${tPos.note || "Collection Route"}`;
+      }
 
       if (!tractorMap || typeof L === "undefined") return;
       try {
         if (tractorMarker) tractorMap.removeLayer(tractorMarker);
         if (tractorRouteLine) tractorMap.removeLayer(tractorRouteLine);
 
-        tractorMarker = L.marker([lat, lng])
+        tractorMarker = L.marker([tPos.lat, tPos.lng])
           .addTo(tractorMap)
-          .bindPopup(`🚜 <b>Municipal Tractor Live GPS</b><br>${note || "Padaviya Route"}<br>(${lat}, ${lng})`)
+          .bindPopup(`🚛 <b>කුණු ලොරිය (${area})</b><br>📅 එන දිනය: ${sched}<br>📍 (${tPos.lat}, ${tPos.lng})`)
           .openPopup();
 
         const routePoints = [
-          [8.8110, 80.7610],
-          [8.8145, 80.7645],
-          [lat, lng]
+          [tPos.lat - 0.0025, tPos.lng - 0.0025],
+          [tPos.lat - 0.0010, tPos.lng - 0.0010],
+          [tPos.lat, tPos.lng]
         ];
         tractorRouteLine = L.polyline(routePoints, { color: "#15803d", weight: 4 }).addTo(tractorMap);
-        tractorMap.setView([lat, lng], 14);
+        tractorMap.setView([tPos.lat, tPos.lng], 14);
       } catch (e) {}
     }
+
+    document.getElementById("truckAreaSelect").addEventListener("change", (e) => {
+      state.selectedArea = e.target.value;
+      try { localStorage.setItem("trashos_area", state.selectedArea); } catch (err) {}
+      renderSessionUI();
+      renderTractorMap();
+    });
 
     document.getElementById("updateTractorGpsBtn").addEventListener("click", () => {
       if (!navigator.geolocation) {
@@ -877,20 +1086,40 @@
         return;
       }
       navigator.geolocation.getCurrentPosition((pos) => {
-        state.tractorCoords = {
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-          note: `Updated by ${state.user?.Name || "Driver"}`
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        if (!isInsideSriLanka(lat, lng)) {
+          showToast("ශ්‍රී ලංකාව ඇතුළත GPS location එකක් අවශ්‍යයි");
+          return;
+        }
+        state.truckPositions[state.selectedArea] = {
+          lat,
+          lng,
+          note: `Live updated by ${state.user?.Name || "Driver"}`
         };
-        try { localStorage.setItem("trashos_tractor_gps", JSON.stringify(state.tractorCoords)); } catch (e) {}
+        try { localStorage.setItem("trashos_truck_positions", JSON.stringify(state.truckPositions)); } catch (e) {}
         renderTractorMap();
-        showToast("ට්‍රැක්ටරේ Live GPS යාවත්කාලීන වුණා!");
+        showToast(`${state.selectedArea} කුණු ලොරියේ දැන් තැන Update වුණා!`);
       }, () => {
         showToast("GPS permission අවශ්‍යයි");
       });
     });
 
     document.getElementById("refreshTractorBtn").addEventListener("click", renderTractorMap);
+
+    document.getElementById("saveScheduleBtn").addEventListener("click", () => {
+      const val = document.getElementById("scheduleInput").value.trim();
+      if (!val) {
+        showToast("කුණු ලොරිය එන දිනය ඇතුළත් කරන්න");
+        return;
+      }
+      state.customSchedules[state.selectedArea] = val;
+      try { localStorage.setItem("trashos_city_schedules", JSON.stringify(state.customSchedules)); } catch (e) {}
+      document.getElementById("scheduleInput").value = "";
+      renderSessionUI();
+      renderTractorMap();
+      showToast(`${state.selectedArea} කුණු ලොරිය එන දිනය Save වුණා!`);
+    });
 
     function renderUsersList() {
       const box = document.getElementById("regUsersList");
