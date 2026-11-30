@@ -392,7 +392,7 @@
         <div class="field">
           <label>ස්ථානය / GPS Coordinates (Pickup Location)</label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="pkLocation" placeholder="GPS: 7.8731, 80.7718" style="flex:1;" />
+            <input type="text" id="pkLocation" placeholder="GPS: 8.8218, 80.7532" style="flex:1;" />
             <button type="button" class="action-btn btn-green btn-sm" id="pkGpsBtn">📍 GPS</button>
           </div>
         </div>
@@ -420,6 +420,9 @@
               <option value="Anuradhapura">අනුරාධපුර (Anuradhapura)</option>
               <option value="Jaffna">යාපනය (Jaffna)</option>
               <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
+              <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
+              <option value="Matara">මාතර (Matara)</option>
+              <option value="Trincomalee">ත්‍රිකුණාමලය (Trincomalee)</option>
             </select>
             <button type="button" class="action-btn btn-blue btn-sm" id="myPosMapBtn">📍 මගේ තැන</button>
           </div>
@@ -455,6 +458,8 @@
             <option value="Jaffna">යාපනය (Jaffna)</option>
             <option value="Kurunegala">කුරුණෑගල (Kurunegala)</option>
             <option value="Ratnapura">රත්නපුර (Ratnapura)</option>
+            <option value="Matara">මාතර (Matara)</option>
+            <option value="Trincomalee">ත්‍රිකුණාමලය (Trincomalee)</option>
           </select>
         </div>
 
@@ -499,10 +504,10 @@
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj-U6A-HXQFnMOqxsD9bJoiQkdbTB7D-jiq0YnBLuI67RXj1p4xg/exec";
 
-    // Major Sri Lankan cities & default municipal garbage truck schedules
+    // Land-centered coordinates for Sri Lankan cities (Padaviya placed inland away from tank water)
     const SL_CITIES = {
       "Sri Lanka": { lat: 7.8731, lng: 80.7718, zoom: 7, schedule: "පළාත් පාලන ආයතන කාලසටහන අනුව — දිරන / නොදිරන කසළ වෙන් කර තබන්න" },
-      "Padaviya": { lat: 8.8167, lng: 80.7667, zoom: 14, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30 - 10.30) — දිරන / නොදිරන" },
+      "Padaviya": { lat: 8.8218, lng: 80.7532, zoom: 14, schedule: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30 - 10.30) — දිරන / නොදිරන" },
       "Anuradhapura": { lat: 8.3114, lng: 80.4037, zoom: 13, schedule: "සඳුදා, බදාදා, සිකුරාදා (පෙ.ව. 7.00 - 11.00)" },
       "Colombo": { lat: 6.9271, lng: 79.8612, zoom: 13, schedule: "දිනපතා (උදේ / රාත්‍රී මුර) — කොළ / තැඹිලි / නිල් වර්ගීකරණය" },
       "Kandy": { lat: 7.2906, lng: 80.6337, zoom: 13, schedule: "අඟහරුවාදා සහ සෙනසුරාදා (පෙ.ව. 7.30 - 10.30)" },
@@ -523,7 +528,7 @@
     };
 
     const COLLECTORS_POOL = [
-      { name: "Padaviya Scrap Hub", lat: 8.8175, lng: 80.7675, phone: "0712345678" },
+      { name: "Padaviya Scrap Hub", lat: 8.8225, lng: 80.7520, phone: "0712345678" },
       { name: "Anuradhapura Eco Collector", lat: 8.3130, lng: 80.4050, phone: "0778899112" },
       { name: "Colombo Metro Recycler", lat: 6.9290, lng: 79.8630, phone: "0765544332" },
       { name: "Kandy Green Pickup", lat: 7.2920, lng: 80.6350, phone: "0751122334" },
@@ -541,18 +546,20 @@
       requests: [],
       users: [],
       scanPhoto: "",
-      currentCoords: { lat: 8.8167, lng: 80.7667 },
+      currentCoords: { lat: SL_CITIES.Padaviya.lat, lng: SL_CITIES.Padaviya.lng },
       selectedArea: localStorage.getItem("trashos_area") || "Padaviya",
       customSchedules: safeJsonParse(localStorage.getItem("trashos_city_schedules"), {}),
       truckPositions: safeJsonParse(localStorage.getItem("trashos_truck_positions"), {
-        Padaviya: { lat: 8.8167, lng: 80.7667, note: "Padaviya Town Route" },
-        Colombo: { lat: 6.9271, lng: 79.8612, note: "Colombo Municipal Route" },
-        Kandy: { lat: 7.2906, lng: 80.6337, note: "Kandy City Route" },
-        Galle: { lat: 6.0535, lng: 80.2210, note: "Galle Fort / Town Route" },
-        Anuradhapura: { lat: 8.3114, lng: 80.4037, note: "Anuradhapura New Town Route" },
-        Jaffna: { lat: 9.6615, lng: 80.0255, note: "Jaffna Municipal Route" },
-        Kurunegala: { lat: 7.4863, lng: 80.3623, note: "Kurunegala Town Route" },
-        Ratnapura: { lat: 6.6828, lng: 80.3992, note: "Ratnapura Town Route" }
+        Padaviya: { lat: SL_CITIES.Padaviya.lat, lng: SL_CITIES.Padaviya.lng, note: "Padaviya Town Route" },
+        Colombo: { lat: SL_CITIES.Colombo.lat, lng: SL_CITIES.Colombo.lng, note: "Colombo Municipal Route" },
+        Kandy: { lat: SL_CITIES.Kandy.lat, lng: SL_CITIES.Kandy.lng, note: "Kandy City Route" },
+        Galle: { lat: SL_CITIES.Galle.lat, lng: SL_CITIES.Galle.lng, note: "Galle Town Route" },
+        Anuradhapura: { lat: SL_CITIES.Anuradhapura.lat, lng: SL_CITIES.Anuradhapura.lng, note: "Anuradhapura Route" },
+        Jaffna: { lat: SL_CITIES.Jaffna.lat, lng: SL_CITIES.Jaffna.lng, note: "Jaffna Municipal Route" },
+        Kurunegala: { lat: SL_CITIES.Kurunegala.lat, lng: SL_CITIES.Kurunegala.lng, note: "Kurunegala Town Route" },
+        Ratnapura: { lat: SL_CITIES.Ratnapura.lat, lng: SL_CITIES.Ratnapura.lng, note: "Ratnapura Town Route" },
+        Matara: { lat: SL_CITIES.Matara.lat, lng: SL_CITIES.Matara.lng, note: "Matara Town Route" },
+        Trincomalee: { lat: SL_CITIES.Trincomalee.lat, lng: SL_CITIES.Trincomalee.lng, note: "Trincomalee Town Route" }
       })
     };
 
@@ -580,7 +587,7 @@
     }
 
     function getTruckPos(area) {
-      if (state.truckPositions && state.truckPositions[area]) {
+      if (state.truckPositions && state.truckPositions[area] && isInsideSriLanka(state.truckPositions[area].lat, state.truckPositions[area].lng)) {
         return state.truckPositions[area];
       }
       const city = SL_CITIES[area] || SL_CITIES["Padaviya"];
@@ -599,11 +606,11 @@
       }
       const base = SL_CITIES[state.selectedArea] || SL_CITIES["Padaviya"];
       const offsets = [
-        [0.0012, 0.0010],
-        [-0.0015, 0.0014],
-        [0.0018, -0.0012],
-        [-0.0010, -0.0016],
-        [0.0020, 0.0007]
+        [0.0009, -0.0008],
+        [-0.0012, -0.0011],
+        [0.0014, 0.0006],
+        [-0.0008, 0.0009],
+        [0.0016, -0.0005]
       ];
       const off = offsets[fallbackIndex % offsets.length];
       return {
@@ -1064,8 +1071,8 @@
           .openPopup();
 
         const routePoints = [
-          [tPos.lat - 0.0025, tPos.lng - 0.0025],
-          [tPos.lat - 0.0010, tPos.lng - 0.0010],
+          [tPos.lat - 0.0018, tPos.lng - 0.0018],
+          [tPos.lat - 0.0008, tPos.lng - 0.0008],
           [tPos.lat, tPos.lng]
         ];
         tractorRouteLine = L.polyline(routePoints, { color: "#15803d", weight: 4 }).addTo(tractorMap);
