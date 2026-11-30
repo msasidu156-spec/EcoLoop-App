@@ -181,4 +181,43 @@ async function loadData(){
     // Demo Data - Sheet එක වැඩ නැත්තම් පෙන්නන එක
     let demo=[
       {name:"Saduni",type:"Plastic",address:"Padaviya Main Road",status:"Pending",phone:"0712345678"},
-      {name:"Kasun",type:"පරණ
+      {name:"Kasun",type:"පරණ බඩු - TV",address:"Padaviya Tank Road",status:"Pending",phone:"0771234567"},
+      {name:"Nimal",type:"වීදුරු",address:"Padaviya Town",status:"Collected",phone:"0761234567"}
+    ];
+    renderLists(demo);
+  }
+}
+function renderLists(list){
+  let pending=list.filter(x=>x.status!=="Collected").length;
+  document.getElementById("totalCount").innerText=list.length;
+  document.getElementById("pendingCount").innerText=pending;
+  let html=list.map((r,i)=>`
+    <div class="card" style="border-left:5px solid ${r.status==="Collected"?"#16a34a":"#f97316"}">
+      <b>${r.name}</b> - ${r.type}<br>📍 ${r.address}<br>📞 ${r.phone} | ${r.status}<br>
+      <button onclick="markCollected(${i},'${r.name}')">Collected ✅</button>
+      <button class="blue" onclick="callNum('${r.phone}')">Call 📞</button>
+    </div>`).join("");
+  document.getElementById("driverList").innerHTML=html;
+  document.getElementById("adminList").innerHTML=html;
+  let parana=list.filter(x=>x.type.includes("පරණ"));
+  document.getElementById("paranaList").innerHTML=parana.length?parana.map(r=>`<p>♻️ ${r.name} - ${r.type} - ${r.address}</p>`).join(""):"<p>තවම පරණ බඩු Request නෑ</p>";
+  // Auto Reminder - 4
+  if(pending>=3) document.getElementById("submitMsg").innerText="⚠️ දවස් 3ක් පරණ Request "+pending+"ක් තියෙනවා!";
+}
+function markCollected(i,name){
+  alert(name+" ගේ කුණු Collected ✅");
+  fetch(API,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"collected",name})});
+  loadData();
+}
+function callNum(p){ window.location.href="tel:"+p; }
+function smartRoute(){
+  // Driver ට ලේසිම පාර - Google Map
+  window.open("https://www.google.com/maps/dir/Padaviya/Padaviya+Tank/Padaviya+Town");
+}
+function openMap(){ window.open("https://www.google.com/maps/search/Padaviya"); }
+function joinPicnic(){
+  document.getElementById("picnicMsg").innerText="🎉 සුපිරියි "+user.name+"! ඔයා Team A එකට එකතු උනා! Badge එකක් ලැබුනා: Eco Hero 🦸";
+}
+</script>
+</body>
+</html>
