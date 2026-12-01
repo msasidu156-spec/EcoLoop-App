@@ -19,6 +19,7 @@
   button{background:#16a34a;color:#fff;border:none;font-weight:800;cursor:pointer}
   button.blue{background:#2563eb}
   button.orange{background:#ea580c}
+  button.purple{background:#7e22ce}
   button.red{background:#dc2626}
   button.sm{padding:9px 13px;font-size:15px;width:auto;margin:4px 4px 4px 0}
   .hidden{display:none !important}
@@ -35,10 +36,11 @@
   .truck-box{background:#fffbeb;border:1px solid #fcd34d;padding:13px;border-radius:12px;margin-bottom:10px}
   .order-item{border:1px solid #cbd5e1;border-radius:14px;padding:14px;margin:10px 0;background:#fafcfb}
   .order-item.is-collected{background:#f1f5f9;opacity:0.9}
-  #map,#truckMap{height:310px;width:100%;border-radius:12px;margin-top:8px;border:2px solid #cbd5e1;z-index:1;background:#e2e8f0}
+  #map,#truckMap{height:330px;width:100%;border-radius:12px;margin-top:8px;border:2px solid #16a34a;z-index:1;background:#e2e8f0}
   .muted{color:#475569;font-size:15px}
   .row{display:flex;gap:8px;align-items:center}
   a.call-link{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:6px 12px;border-radius:9px;font-size:15px;font-weight:800;margin-left:6px}
+  a.nav-gmap{display:inline-block;background:#0284c7;color:#fff;text-decoration:none;padding:9px 13px;border-radius:12px;font-size:15px;font-weight:800;margin:4px 4px 4px 0}
   .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:14px;font-weight:700;margin-top:8px}
   .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
   .stat-card{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px;text-align:center}
@@ -138,7 +140,10 @@
   <div id="sec-pickup" class="card hidden">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
       <h3 style="margin:0">🗺️ Pickup Map & Requests</h3>
-      <button class="blue sm" onclick="loadFromSheet()">🔄 Refresh</button>
+      <div>
+        <button class="purple sm" onclick="loadDemoPins()">🧪 Demo Pins</button>
+        <button class="blue sm" onclick="loadFromSheet()">🔄 Refresh</button>
+      </div>
     </div>
 
     <div class="row" style="margin-top:8px">
@@ -159,7 +164,7 @@
     </div>
 
     <div id="map"></div>
-    <div id="mapStatusHint" class="muted" style="font-size:13px;margin-top:4px"></div>
+    <div id="mapStatusHint" class="muted" style="font-size:14px;font-weight:700;margin-top:6px;color:#15803d"></div>
     <div class="legend">
       <span>🔵 Plastic</span>
       <span>🟡 Polythene</span>
@@ -286,7 +291,7 @@ function parseCoords(locText, idx) {
     if (inSriLanka(lat, lng)) return { lat, lng };
   }
   const base = CITIES[selectedCity] || CITIES.Padaviya;
-  const offs = [[0.001, -0.0008], [-0.0012, -0.001], [0.0014, 0.0006], [-0.0008, 0.0009]];
+  const offs = [[0.0018, -0.0012], [-0.0016, -0.0015], [0.0021, 0.0011], [-0.0011, 0.0014]];
   const o = offs[idx % offs.length];
   return { lat: Number((base.lat + o[0]).toFixed(5)), lng: Number((base.lng + o[1]).toFixed(5)) };
 }
@@ -321,11 +326,23 @@ function addReliableTiles(targetMap) {
 
 function refreshMapLayout(targetMap) {
   if (!targetMap) return;
-  [80, 220, 500].forEach(ms => {
+  [50, 180, 450, 900].forEach(ms => {
     setTimeout(() => {
       try { targetMap.invalidateSize(true); } catch (e) {}
     }, ms);
   });
+}
+
+function attachResizeObserver(elId, getMapFn) {
+  const el = document.getElementById(elId);
+  if (!el || typeof ResizeObserver === "undefined") return;
+  const ro = new ResizeObserver(() => {
+    const m = getMapFn();
+    if (m && el.offsetWidth > 0 && el.offsetHeight > 0) {
+      try { m.invalidateSize(true); } catch (e) {}
+    }
+  });
+  ro.observe(el);
 }
 
 function enterApp() {
@@ -373,6 +390,9 @@ function bootApp() {
   document.getElementById("gpsInput").value = currentCoords.lat + ", " + currentCoords.lng;
   document.getElementById("truckCitySelect").value = selectedCity;
   document.getElementById("mapCityJump").value = selectedCity;
+
+  attachResizeObserver("map", () => map);
+  attachResizeObserver("truckMap", () => truckMap);
 
   if (currentUser.Role === "ParanaBadu" || currentUser.Role === "Driver") {
     showSection("pickup");
@@ -504,6 +524,20 @@ function initMap() {
     map = L.map("map", { zoomControl: true }).setView([c.lat, c.lng], c.zoom);
     addReliableTiles(map);
     markersLayer = L.layerGroup().addTo(map);
+
+    map.on("click", e => {
+      const lat = Number(e.latlng.lat.toFixed(5));
+      const lng = Number(e.latlng.lng.toFixed(5));
+      if (inSriLanka(lat, lng)) {
+        currentCoords = { lat, lng };
+        const gi = document.getElementById("gpsInput");
+        if (gi) gi.value = lat + ", " + lng;
+        L.popup()
+          .setLatLng([lat, lng])
+          .setContent(`📍 <b>තෝරාගත් තැන:</b><br>${lat}, ${lng}`)
+          .openOn(map);
+      }
+    });
   }
   refreshMapLayout(map);
 }
@@ -537,7 +571,7 @@ function centerMyLocation() {
       if (map && typeof L !== "undefined") {
         if (userMarker) map.removeLayer(userMarker);
         userMarker = L.circleMarker([lat, lng], {
-          radius: 9,
+          radius: 10,
           color: "#ffffff",
           weight: 3,
           fillColor: "#dc2626",
@@ -553,6 +587,41 @@ function centerMyLocation() {
       refreshMapLayout(map);
     }
   }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function loadDemoPins() {
+  const base = CITIES[selectedCity] || CITIES.Padaviya;
+  sheetRequests = [
+    {
+      CustomerName: "කමල් පෙරේරා (Demo)",
+      CustomerPhone: "0771234567",
+      WasteType: "Plastic - 6kg (Rs.510, 60pts)",
+      Photo: "",
+      Location: `${(base.lat + 0.0022).toFixed(5)}, ${(base.lng - 0.0015).toFixed(5)} | පදවිය 2වන පටුමඟ | ${formatNowDateTime()}`,
+      Status: "Pending",
+      AssignedCollector: "Waiting Collector"
+    },
+    {
+      CustomerName: "නිමල් බණ්ඩාර (Demo)",
+      CustomerPhone: "0719876543",
+      WasteType: "Polythene - 4kg (Rs.240, 40pts)",
+      Photo: "",
+      Location: `${(base.lat - 0.0019).toFixed(5)}, ${(base.lng + 0.0018).toFixed(5)} | පදවිය ටවුන් පාර | ${formatNowDateTime()}`,
+      Status: "Accepted",
+      AssignedCollector: currentUser?.Name || "Collector"
+    },
+    {
+      CustomerName: "සඳුනි සිල්වා (Demo)",
+      CustomerPhone: "0765554433",
+      WasteType: "Glass - 8kg (Rs.360, 80pts)",
+      Photo: "",
+      Location: `${(base.lat + 0.0012).toFixed(5)}, ${(base.lng + 0.0024).toFixed(5)} | පදවිය වැව පාර | ${formatNowDateTime()}`,
+      Status: "Collected",
+      AssignedCollector: currentUser?.Name || "Collector"
+    }
+  ];
+  renderOrders();
+  renderPhiAndPoints();
 }
 
 function getStatusBadgeClass(st) {
@@ -572,8 +641,8 @@ function renderOrders() {
   document.getElementById("orderCount").textContent = sheetRequests.length;
   const list = document.getElementById("ordersList");
   if (!sheetRequests.length) {
-    list.innerHTML = "<p class='muted'>තවම Pickup Requests නැත.</p>";
-    if (hint) hint.textContent = "📍 Map සූදානම් (" + selectedCity + ") — Requests 0";
+    list.innerHTML = "<p class='muted'>තවම Pickup Requests නැත. Map එක check කරන්න උඩ <b>🧪 Demo Pins</b> ඔබන්න.</p>";
+    if (hint) hint.textContent = "✅ Map Ready (" + selectedCity + ") — Click map to test coordinates";
     refreshMapLayout(map);
     return;
   }
@@ -587,25 +656,27 @@ function renderOrders() {
     const isCollected = st.toLowerCase().includes("collected");
     const cleanPhone = String(r.CustomerPhone || "").replace(/[^0-9+]/g, "");
     const callBtn = cleanPhone ? `<a class="call-link" href="tel:${cleanPhone}">📞 Call</a>` : "";
+    const gmapUrl = `https://www.google.com/maps/dir/?api=1&destination=${pt.lat},${pt.lng}`;
 
     if (markersLayer && typeof L !== "undefined") {
       plottedCount += 1;
       bounds.push([pt.lat, pt.lng]);
       const popupHtml = `
-        <div style="font-size:14px;line-height:1.4">
+        <div style="font-size:14px;line-height:1.45">
           <b>♻️ ${r.WasteType || "Waste"}</b><br>
           👤 ${r.CustomerName || "-"}<br>
-          📍 ${r.Location || "-"}<br>
-          Status: <b>${st}</b>
-          ${cleanPhone ? `<br><a href="tel:${cleanPhone}">📞 Call ${r.CustomerPhone}</a>` : ""}
+          📍 ${pt.lat}, ${pt.lng}<br>
+          Status: <b>${st}</b><br>
+          <a href="${gmapUrl}" target="_blank" style="display:inline-block;margin-top:5px;color:#0284c7;font-weight:800">🧭 Google Maps යන්න</a>
+          ${cleanPhone ? ` | <a href="tel:${cleanPhone}" style="color:#16a34a;font-weight:800">📞 Call</a>` : ""}
         </div>
       `;
       L.circleMarker([pt.lat, pt.lng], {
-        radius: 11,
+        radius: 12,
         color: "#0f172a",
-        weight: 2,
+        weight: 2.5,
         fillColor: pinCol,
-        fillOpacity: 0.94
+        fillOpacity: 0.95
       }).addTo(markersLayer).bindPopup(popupHtml);
     }
 
@@ -628,6 +699,7 @@ function renderOrders() {
         ${img}
         <div style="margin-top:8px">
           <button class="blue sm" onclick="focusOrderOnMap(${pt.lat}, ${pt.lng})">🎯 Map එකේ බලන්න</button>
+          <a class="nav-gmap" href="${gmapUrl}" target="_blank">🧭 Google Maps</a>
           <button class="blue sm" onclick="setOrderStatus(${i}, 'Accepted')">👍 Accept</button>
           <button class="sm" onclick="setOrderStatus(${i}, 'Collected')">✅ Collected</button>
         </div>
@@ -635,10 +707,12 @@ function renderOrders() {
     `;
   }).join("");
 
-  if (hint) hint.textContent = "📍 Map Pins: " + plottedCount + " | City: " + selectedCity;
+  if (hint) hint.textContent = "✅ Map Active: " + plottedCount + " Pins (" + selectedCity + ")";
 
   if (map && bounds.length > 1) {
-    try { map.fitBounds(bounds, { padding: [25, 25], maxZoom: 15 }); } catch (e) {}
+    try { map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 }); } catch (e) {}
+  } else if (map && bounds.length === 1) {
+    map.setView(bounds[0], 15);
   }
   refreshMapLayout(map);
 }
