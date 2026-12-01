@@ -36,7 +36,7 @@
   .truck-box{background:#fffbeb;border:1px solid #fcd34d;padding:13px;border-radius:12px;margin-bottom:10px}
   .order-item{border:1px solid #cbd5e1;border-radius:14px;padding:14px;margin:10px 0;background:#fafcfb}
   .order-item.is-collected{background:#f1f5f9;opacity:0.9}
-  #map,#truckMap{height:330px;width:100%;border-radius:12px;margin-top:8px;border:2px solid #16a34a;z-index:1;background:#e2e8f0}
+  #map,#truckMap{height:350px;width:100%;border-radius:12px;margin-top:8px;border:2px solid #16a34a;z-index:1;background:#1e293b}
   .muted{color:#475569;font-size:15px}
   .row{display:flex;gap:8px;align-items:center}
   a.call-link{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:6px 12px;border-radius:9px;font-size:15px;font-weight:800;margin-left:6px}
@@ -139,7 +139,7 @@
   <!-- SECTION 2: COLOR-CODED PICKUP MAP & ORDERS -->
   <div id="sec-pickup" class="card hidden">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-      <h3 style="margin:0">🗺️ Pickup Map & Requests</h3>
+      <h3 style="margin:0">🛰️ Satellite Pickup Map</h3>
       <div>
         <button class="purple sm" onclick="loadDemoPins()">🧪 Demo Pins</button>
         <button class="blue sm" onclick="loadFromSheet()">🔄 Refresh</button>
@@ -245,16 +245,16 @@ const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxkGWdQUBdbJu_rjkzj
 
 const CITIES = {
   "Sri Lanka": { lat: 7.8731, lng: 80.7718, zoom: 7, day: "පළාත් පාලන කාලසටහන අනුව" },
-  "Padaviya": { lat: 8.8218, lng: 80.7532, zoom: 14, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30)" },
-  "Anuradhapura": { lat: 8.3114, lng: 80.4037, zoom: 13, day: "සඳුදා, බදාදා, සිකුරාදා (පෙ.ව. 7.00)" },
-  "Colombo": { lat: 6.9271, lng: 79.8612, zoom: 13, day: "දිනපතා උදේ 7.00" },
-  "Kandy": { lat: 7.2906, lng: 80.6337, zoom: 13, day: "අඟහරුවාදා සහ සෙනසුරාදා (පෙ.ව. 7.30)" },
-  "Galle": { lat: 6.0535, lng: 80.2210, zoom: 13, day: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 8.00)" },
-  "Jaffna": { lat: 9.6615, lng: 80.0255, zoom: 13, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30)" },
-  "Kurunegala": { lat: 7.4863, lng: 80.3623, zoom: 13, day: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30)" },
-  "Ratnapura": { lat: 6.6828, lng: 80.3992, zoom: 13, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 8.00)" },
-  "Matara": { lat: 5.9549, lng: 80.5550, zoom: 13, day: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30)" },
-  "Trincomalee": { lat: 8.5874, lng: 81.2152, zoom: 13, day: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 7.30)" }
+  "Padaviya": { lat: 8.8218, lng: 80.7532, zoom: 15, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30)" },
+  "Anuradhapura": { lat: 8.3114, lng: 80.4037, zoom: 14, day: "සඳුදා, බදාදා, සිකුරාදා (පෙ.ව. 7.00)" },
+  "Colombo": { lat: 6.9271, lng: 79.8612, zoom: 14, day: "දිනපතා උදේ 7.00" },
+  "Kandy": { lat: 7.2906, lng: 80.6337, zoom: 14, day: "අඟහරුවාදා සහ සෙනසුරාදා (පෙ.ව. 7.30)" },
+  "Galle": { lat: 6.0535, lng: 80.2210, zoom: 14, day: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 8.00)" },
+  "Jaffna": { lat: 9.6615, lng: 80.0255, zoom: 14, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 7.30)" },
+  "Kurunegala": { lat: 7.4863, lng: 80.3623, zoom: 14, day: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30)" },
+  "Ratnapura": { lat: 6.6828, lng: 80.3992, zoom: 14, day: "අඟහරුවාදා සහ සිකුරාදා (පෙ.ව. 8.00)" },
+  "Matara": { lat: 5.9549, lng: 80.5550, zoom: 14, day: "සඳුදා සහ බ්‍රහස්පතින්දා (පෙ.ව. 7.30)" },
+  "Trincomalee": { lat: 8.5874, lng: 81.2152, zoom: 14, day: "බදාදා සහ සෙනසුරාදා (පෙ.ව. 7.30)" }
 };
 
 let currentUser = JSON.parse(localStorage.getItem("ecoloop_user") || "null");
@@ -266,7 +266,7 @@ let sheetRequests = [];
 let sheetUsers = [];
 let customDays = JSON.parse(localStorage.getItem("ecoloop_truck_days") || "{}");
 let truckLocations = JSON.parse(localStorage.getItem("ecoloop_truck_locs") || "{}");
-let map, markersLayer, userMarker, truckMap, truckMarker;
+let map, markersLayer, userMarker, truckMap, truckMarker, truckPollTimer;
 
 function formatNowDateTime() {
   const now = new Date();
@@ -309,19 +309,24 @@ function extractKg(wasteTypeText) {
   return m ? Number(m[1]) : 5;
 }
 
-function addReliableTiles(targetMap) {
-  const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+function addSatelliteTiles(targetMap) {
+  const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "© Esri Satellite"
+  });
+  const labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    opacity: 0.85
+  });
+  const osmFallback = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "© OpenStreetMap"
   });
-  const carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    maxZoom: 19,
-    attribution: "© Carto"
+  sat.on("tileerror", () => {
+    if (!targetMap.hasLayer(osmFallback)) osmFallback.addTo(targetMap);
   });
-  osm.on("tileerror", () => {
-    if (!targetMap.hasLayer(carto)) carto.addTo(targetMap);
-  });
-  osm.addTo(targetMap);
+  sat.addTo(targetMap);
+  labels.addTo(targetMap);
 }
 
 function refreshMapLayout(targetMap) {
@@ -393,6 +398,13 @@ function bootApp() {
 
   attachResizeObserver("map", () => map);
   attachResizeObserver("truckMap", () => truckMap);
+
+  if (truckPollTimer) clearInterval(truckPollTimer);
+  truckPollTimer = setInterval(() => {
+    if (!document.getElementById("sec-truck").classList.contains("hidden")) {
+      loadFromSheet(true);
+    }
+  }, 15000);
 
   if (currentUser.Role === "ParanaBadu" || currentUser.Role === "Driver") {
     showSection("pickup");
@@ -522,7 +534,7 @@ function initMap() {
   if (!map) {
     const c = CITIES[selectedCity] || CITIES.Padaviya;
     map = L.map("map", { zoomControl: true }).setView([c.lat, c.lng], c.zoom);
-    addReliableTiles(map);
+    addSatelliteTiles(map);
     markersLayer = L.layerGroup().addTo(map);
 
     map.on("click", e => {
@@ -642,7 +654,7 @@ function renderOrders() {
   const list = document.getElementById("ordersList");
   if (!sheetRequests.length) {
     list.innerHTML = "<p class='muted'>තවම Pickup Requests නැත. Map එක check කරන්න උඩ <b>🧪 Demo Pins</b> ඔබන්න.</p>";
-    if (hint) hint.textContent = "✅ Map Ready (" + selectedCity + ") — Click map to test coordinates";
+    if (hint) hint.textContent = "🛰️ Satellite Map Ready (" + selectedCity + ") — Click map to test coordinates";
     refreshMapLayout(map);
     return;
   }
@@ -673,7 +685,7 @@ function renderOrders() {
       `;
       L.circleMarker([pt.lat, pt.lng], {
         radius: 12,
-        color: "#0f172a",
+        color: "#ffffff",
         weight: 2.5,
         fillColor: pinCol,
         fillOpacity: 0.95
@@ -707,7 +719,7 @@ function renderOrders() {
     `;
   }).join("");
 
-  if (hint) hint.textContent = "✅ Map Active: " + plottedCount + " Pins (" + selectedCity + ")";
+  if (hint) hint.textContent = "🛰️ Satellite Active: " + plottedCount + " Pins (" + selectedCity + ")";
 
   if (map && bounds.length > 1) {
     try { map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 }); } catch (e) {}
@@ -751,7 +763,7 @@ function initTruckMap() {
   if (!truckMap) {
     const c = CITIES[selectedCity] || CITIES.Padaviya;
     truckMap = L.map("truckMap", { zoomControl: true }).setView([c.lat, c.lng], c.zoom);
-    addReliableTiles(truckMap);
+    addSatelliteTiles(truckMap);
   }
   refreshMapLayout(truckMap);
 }
@@ -774,8 +786,14 @@ function renderTruck() {
 
   if (truckMap && typeof L !== "undefined") {
     if (truckMarker) truckMap.removeLayer(truckMarker);
-    truckMarker = L.marker([pos.lat, pos.lng]).addTo(truckMap)
-      .bindPopup("🚛 <b>කුණු ලොරිය (" + selectedCity + ")</b><br>📅 " + day).openPopup();
+    truckMarker = L.circleMarker([pos.lat, pos.lng], {
+      radius: 13,
+      color: "#ffffff",
+      weight: 3,
+      fillColor: "#ea580c",
+      fillOpacity: 0.95
+    }).addTo(truckMap)
+      .bindPopup("🚛 <b>කුණු ලොරිය (" + selectedCity + ")</b><br>📅 " + day + "<br>" + pos.note).openPopup();
     truckMap.setView([pos.lat, pos.lng], 15);
     refreshMapLayout(truckMap);
   }
@@ -879,9 +897,9 @@ function renderPhiAndPoints() {
   }).join("") || "<p class='muted'>දත්ත නැත.</p>";
 }
 
-async function loadFromSheet() {
+async function loadFromSheet(silent = false) {
   const btn = document.getElementById("syncBtn");
-  if (btn) btn.textContent = "⏳...";
+  if (!silent && btn) btn.textContent = "⏳...";
   try {
     const res = await fetch(WEB_APP_URL);
     const data = await res.json();
@@ -901,7 +919,7 @@ async function loadFromSheet() {
       renderPhiAndPoints();
     }
   } catch (e) {}
-  if (btn) btn.textContent = "🔄 Sync";
+  if (!silent && btn) btn.textContent = "🔄 Sync";
 }
 
 async function sendToSheet(payload) {
@@ -912,7 +930,7 @@ async function sendToSheet(payload) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    setTimeout(loadFromSheet, 1000);
+    setTimeout(() => loadFromSheet(true), 1000);
   } catch (e) {}
 }
 
