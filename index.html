@@ -35,7 +35,7 @@
   .truck-box{background:#fffbeb;border:1px solid #fcd34d;padding:13px;border-radius:12px;margin-bottom:10px}
   .order-item{border:1px solid #cbd5e1;border-radius:14px;padding:14px;margin:10px 0;background:#fafcfb}
   .order-item.is-collected{background:#f1f5f9;opacity:0.9}
-  #map,#truckMap{height:290px;width:100%;border-radius:12px;margin-top:8px;border:1px solid #cbd5e1;z-index:1}
+  #map,#truckMap{height:310px;width:100%;border-radius:12px;margin-top:8px;border:2px solid #cbd5e1;z-index:1;background:#e2e8f0}
   .muted{color:#475569;font-size:15px}
   .row{display:flex;gap:8px;align-items:center}
   a.call-link{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:6px 12px;border-radius:9px;font-size:15px;font-weight:800;margin-left:6px}
@@ -159,6 +159,7 @@
     </div>
 
     <div id="map"></div>
+    <div id="mapStatusHint" class="muted" style="font-size:13px;margin-top:4px"></div>
     <div class="legend">
       <span>🔵 Plastic</span>
       <span>🟡 Polythene</span>
@@ -260,7 +261,7 @@ let sheetRequests = [];
 let sheetUsers = [];
 let customDays = JSON.parse(localStorage.getItem("ecoloop_truck_days") || "{}");
 let truckLocations = JSON.parse(localStorage.getItem("ecoloop_truck_locs") || "{}");
-let map, markersLayer, truckMap, truckMarker;
+let map, markersLayer, userMarker, truckMap, truckMarker;
 
 function formatNowDateTime() {
   const now = new Date();
@@ -301,6 +302,30 @@ function getPinColor(wasteType, status) {
 function extractKg(wasteTypeText) {
   const m = String(wasteTypeText || "").match(/(\d+(\.\d+)?)\s*kg/i);
   return m ? Number(m[1]) : 5;
+}
+
+function addReliableTiles(targetMap) {
+  const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "© OpenStreetMap"
+  });
+  const carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    maxZoom: 19,
+    attribution: "© Carto"
+  });
+  osm.on("tileerror", () => {
+    if (!targetMap.hasLayer(carto)) carto.addTo(targetMap);
+  });
+  osm.addTo(targetMap);
+}
+
+function refreshMapLayout(targetMap) {
+  if (!targetMap) return;
+  [80, 220, 500].forEach(ms => {
+    setTimeout(() => {
+      try { targetMap.invalidateSize(true); } catch (e) {}
+    }, ms);
+  });
 }
 
 function enterApp() {
@@ -367,11 +392,11 @@ function showSection(sec) {
   if (sec === "pickup") {
     initMap();
     renderOrders();
-    setTimeout(() => map && map.invalidateSize(), 200);
+    refreshMapLayout(map);
   } else if (sec === "truck") {
     initTruckMap();
     renderTruck();
-    setTimeout(() => truckMap && truckMap.invalidateSize(), 200);
+    refreshMapLayout(truckMap);
   } else if (sec === "phi") {
     renderPhiAndPoints();
   }
@@ -428,16 +453,27 @@ function buildReport() {
 }
 
 function getMyGPS() {
-  if (!navigator.geolocation) return;
+  if (!navigator.geolocation) {
+    alert("මේ browser එකේ GPS support නැත.");
+    return;
+  }
   navigator.geolocation.getCurrentPosition(pos => {
     const lat = Number(pos.coords.latitude.toFixed(5));
     const lng = Number(pos.coords.longitude.toFixed(5));
     if (inSriLanka(lat, lng)) {
       currentCoords = { lat, lng };
       document.getElementById("gpsInput").value = lat + ", " + lng;
-      alert("GPS Location ලබාගත්තා!");
+      if (map) {
+        map.setView([lat, lng], 16);
+        refreshMapLayout(map);
+      }
+      alert("GPS Location ලබාගත්තා: " + lat + ", " + lng);
+    } else {
+      alert("ලංකාව ඇතුළත GPS coordinate එකක් හමුවුණේ නැත.");
     }
-  }, () => alert("GPS ලබාගැනීමට නොහැකි විය"));
+  }, err => {
+    alert("GPS Permission ලබාදෙන්න හෝ Location ON කරන්න (" + (err.message || "Error") + ")");
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
 }
 
 function sendPickupOrder() {
@@ -458,24 +494,39 @@ function sendPickupOrder() {
 }
 
 function initMap() {
-  if (map || typeof L === "undefined") return;
-  const c = CITIES[selectedCity] || CITIES.Padaviya;
-  map = L.map("map").setView([c.lat, c.lng], c.zoom);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(map);
-  markersLayer = L.layerGroup().addTo(map);
+  if (typeof L === "undefined") {
+    const h = document.getElementById("mapStatusHint");
+    if (h) h.textContent = "⚠️ Map library (Leaflet) load වීමට internet අවශ්‍යයි.";
+    return;
+  }
+  if (!map) {
+    const c = CITIES[selectedCity] || CITIES.Padaviya;
+    map = L.map("map", { zoomControl: true }).setView([c.lat, c.lng], c.zoom);
+    addReliableTiles(map);
+    markersLayer = L.layerGroup().addTo(map);
+  }
+  refreshMapLayout(map);
 }
 
 function jumpMapCity() {
   const cName = document.getElementById("mapCityJump").value;
   const c = CITIES[cName] || CITIES.Padaviya;
+  selectedCity = cName;
+  localStorage.setItem("ecoloop_city", cName);
   initMap();
-  if (map) map.setView([c.lat, c.lng], c.zoom);
+  if (map) {
+    map.setView([c.lat, c.lng], c.zoom);
+    refreshMapLayout(map);
+  }
 }
 
 function centerMyLocation() {
   initMap();
   if (!navigator.geolocation) {
-    map && map.setView([currentCoords.lat, currentCoords.lng], 14);
+    if (map) {
+      map.setView([currentCoords.lat, currentCoords.lng], 15);
+      refreshMapLayout(map);
+    }
     return;
   }
   navigator.geolocation.getCurrentPosition(pos => {
@@ -483,9 +534,25 @@ function centerMyLocation() {
     const lng = Number(pos.coords.longitude.toFixed(5));
     if (inSriLanka(lat, lng)) {
       currentCoords = { lat, lng };
-      map && map.setView([lat, lng], 15);
+      if (map && typeof L !== "undefined") {
+        if (userMarker) map.removeLayer(userMarker);
+        userMarker = L.circleMarker([lat, lng], {
+          radius: 9,
+          color: "#ffffff",
+          weight: 3,
+          fillColor: "#dc2626",
+          fillOpacity: 1
+        }).addTo(map).bindPopup("📍 <b>ඔබ දැන් සිටින තැන</b>").openPopup();
+        map.setView([lat, lng], 16);
+        refreshMapLayout(map);
+      }
     }
-  });
+  }, () => {
+    if (map) {
+      map.setView([currentCoords.lat, currentCoords.lng], 14);
+      refreshMapLayout(map);
+    }
+  }, { enableHighAccuracy: true, timeout: 10000 });
 }
 
 function getStatusBadgeClass(st) {
@@ -499,28 +566,47 @@ function renderOrders() {
   initMap();
   if (markersLayer) markersLayer.clearLayers();
 
+  const hint = document.getElementById("mapStatusHint");
+  let plottedCount = 0;
+
   document.getElementById("orderCount").textContent = sheetRequests.length;
   const list = document.getElementById("ordersList");
   if (!sheetRequests.length) {
     list.innerHTML = "<p class='muted'>තවම Pickup Requests නැත.</p>";
+    if (hint) hint.textContent = "📍 Map සූදානම් (" + selectedCity + ") — Requests 0";
+    refreshMapLayout(map);
     return;
   }
+
+  const bounds = [];
 
   list.innerHTML = sheetRequests.map((r, i) => {
     const pt = parseCoords(r.Location, i);
     const pinCol = getPinColor(r.WasteType, r.Status);
     const st = r.Status || "Pending";
     const isCollected = st.toLowerCase().includes("collected");
+    const cleanPhone = String(r.CustomerPhone || "").replace(/[^0-9+]/g, "");
+    const callBtn = cleanPhone ? `<a class="call-link" href="tel:${cleanPhone}">📞 Call</a>` : "";
 
     if (markersLayer && typeof L !== "undefined") {
+      plottedCount += 1;
+      bounds.push([pt.lat, pt.lng]);
+      const popupHtml = `
+        <div style="font-size:14px;line-height:1.4">
+          <b>♻️ ${r.WasteType || "Waste"}</b><br>
+          👤 ${r.CustomerName || "-"}<br>
+          📍 ${r.Location || "-"}<br>
+          Status: <b>${st}</b>
+          ${cleanPhone ? `<br><a href="tel:${cleanPhone}">📞 Call ${r.CustomerPhone}</a>` : ""}
+        </div>
+      `;
       L.circleMarker([pt.lat, pt.lng], {
-        radius: 10,
+        radius: 11,
         color: "#0f172a",
         weight: 2,
         fillColor: pinCol,
-        fillOpacity: 0.92
-      }).addTo(markersLayer)
-        .bindPopup("<b>" + (r.WasteType || "Waste") + "</b><br>" + (r.CustomerName || "") + "<br>Status: <b>" + st + "</b>");
+        fillOpacity: 0.94
+      }).addTo(markersLayer).bindPopup(popupHtml);
     }
 
     const img = (r.Photo && (r.Photo.startsWith("data:image") || r.Photo.startsWith("http")))
@@ -528,8 +614,6 @@ function renderOrders() {
 
     const dtMatch = String(r.Location || "").match(/Request:\s*[^|]+/);
     const dtLabel = dtMatch ? dtMatch[0] : "";
-    const cleanPhone = String(r.CustomerPhone || "").replace(/[^0-9+]/g, "");
-    const callBtn = cleanPhone ? `<a class="call-link" href="tel:${cleanPhone}">📞 Call</a>` : "";
 
     return `
       <div class="order-item ${isCollected ? "is-collected" : ""}">
@@ -543,12 +627,29 @@ function renderOrders() {
         <div class="muted">🚛 Collector: <b>${r.AssignedCollector || "None"}</b></div>
         ${img}
         <div style="margin-top:8px">
+          <button class="blue sm" onclick="focusOrderOnMap(${pt.lat}, ${pt.lng})">🎯 Map එකේ බලන්න</button>
           <button class="blue sm" onclick="setOrderStatus(${i}, 'Accepted')">👍 Accept</button>
           <button class="sm" onclick="setOrderStatus(${i}, 'Collected')">✅ Collected</button>
         </div>
       </div>
     `;
   }).join("");
+
+  if (hint) hint.textContent = "📍 Map Pins: " + plottedCount + " | City: " + selectedCity;
+
+  if (map && bounds.length > 1) {
+    try { map.fitBounds(bounds, { padding: [25, 25], maxZoom: 15 }); } catch (e) {}
+  }
+  refreshMapLayout(map);
+}
+
+function focusOrderOnMap(lat, lng) {
+  initMap();
+  if (map) {
+    map.setView([lat, lng], 16);
+    refreshMapLayout(map);
+    document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 }
 
 function setOrderStatus(idx, newStatus) {
@@ -572,10 +673,13 @@ function setOrderStatus(idx, newStatus) {
 }
 
 function initTruckMap() {
-  if (truckMap || typeof L === "undefined") return;
-  const c = CITIES[selectedCity] || CITIES.Padaviya;
-  truckMap = L.map("truckMap").setView([c.lat, c.lng], c.zoom);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(truckMap);
+  if (typeof L === "undefined") return;
+  if (!truckMap) {
+    const c = CITIES[selectedCity] || CITIES.Padaviya;
+    truckMap = L.map("truckMap", { zoomControl: true }).setView([c.lat, c.lng], c.zoom);
+    addReliableTiles(truckMap);
+  }
+  refreshMapLayout(truckMap);
 }
 
 function changeTruckCity() {
@@ -598,7 +702,8 @@ function renderTruck() {
     if (truckMarker) truckMap.removeLayer(truckMarker);
     truckMarker = L.marker([pos.lat, pos.lng]).addTo(truckMap)
       .bindPopup("🚛 <b>කුණු ලොරිය (" + selectedCity + ")</b><br>📅 " + day).openPopup();
-    truckMap.setView([pos.lat, pos.lng], 14);
+    truckMap.setView([pos.lat, pos.lng], 15);
+    refreshMapLayout(truckMap);
   }
 }
 
@@ -615,7 +720,7 @@ function updateTruckLiveGPS() {
     renderTruck();
     sendToSheet({ action: "saveTruck", City: selectedCity, ScheduleDay: day, Lat: lat, Lng: lng, Note: note });
     alert("කුණු ලොරියේ දැන් තැන Sheet එකට Update වුණා!");
-  });
+  }, () => alert("GPS Permission ලබාදෙන්න"), { enableHighAccuracy: true, timeout: 10000 });
 }
 
 function saveTruckDay() {
